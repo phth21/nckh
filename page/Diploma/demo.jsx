@@ -1,25 +1,49 @@
-// diploma moi 
 import React, { useState } from "react";
 import { ethers } from "ethers";
 import axios from "axios";
 
-/* ================= CONFIG ================= */
+/* ================= CONFIGURATION ================= */
 const BASE_URL = "http://localhost:5056/api/Contract";
 const SAFE_ADDRESS = "0x383816308FaFE98EBe527752583662161E1A324C";
 const DIPLOMA_CONTRACT = "0x4973036EC499bDa5710e471CbA492Ad212DFd1C1";
 
-// ABI đầy đủ để đọc Nonce và thực thi giao dịch
 const SAFE_ABI = [
   "function nonce() view returns (uint256)",
+  "function isOwner(address) view returns (bool)",
+  "function getOwners() view returns (address[])",
+  "function getTransactionHash(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,uint256) view returns (bytes32)",
   "function execTransaction(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,bytes signatures) returns (bool)"
 ];
 
-const SIGNATURE_TYPE = {
-  DIPLOMA: 0,
-  SAFETX: 1
-};
+const DIPLOMA_DEBUG_ABI = [
+  "function owner() view returns (address)",
+  "function replaceDiploma(string _oldId, string _adjustmentContent, (\
+string holderName,\
+string citizenId,\
+string birthDate,\
+string birthPlace,\
+string gender,\
+string ethnicity,\
+string nationality,\
+string major,\
+uint256 graduationYear,\
+string graduationRank,\
+string serialNumber,\
+string Id,\
+string recipientSignatureName,\
+string notes,\
+bytes32 documentHash,\
+string arweaveId,\
+uint256 issueTimestamp,\
+bool isValid,\
+uint256 amendmentCount\
+) _newInfo)"
+];
+
+
 
 /* ================= UTILS ================= */
+const bigIntReplacer = (key, value) => (typeof value === "bigint" ? value.toString() : value);
 
 function normalizeBytes32(hash) {
   if (!hash) return ethers.ZeroHash;
@@ -27,103 +51,27 @@ function normalizeBytes32(hash) {
   return "0x" + clean.padStart(64, "0");
 }
 
-const bigIntReplacer = (key, value) => 
-  typeof value === 'bigint' ? value.toString() : value;
-
-function combineSignatures(list) {
-  return (
-    "0x" +
-    [...list]
-      .sort((a, b) => a.signer.toLowerCase().localeCompare(b.signer.toLowerCase()))
-      .map((s) => s.signature.replace(/^0x/, ""))
-      .join("")
-  );
-}
-
-/* ================= COMPONENT ================= */
-
 export default function DiplomaSafeFinal() {
   const [account, setAccount] = useState("");
   const [status, setStatus] = useState("Idle");
   const [busy, setBusy] = useState(false);
 
-  const diplomaDto = {
-    serialNumber: "DIP-"+Date.now().toString(),
-    holderName: "Pham Van C",
-    citizenId: Date.now().toString(),
-    birthDate: "2000-03-01",
-    birthPlace: "Hanoi",
-    gender: "Male",
-    ethnicity: "Kinh",
-    nationality: "Vietnam",
-    major: "Blockchain",
-    graduationYear: 2025,
-    graduationRank: "Excellent",
-    Id: "",
-    recipientSignatureName: "Pham Van C",
-    notes: "Good student",
-    documentHash: normalizeBytes32("3f8b2c4e9d1a7f6c5b0e2a4d9c7f8e1b6a3c5d9e2f4a8b7c6d1e0f9a2b4c8f"),
-    arweaveId: "arweave-xyz"
-  };
-
   async function connect() {
-    if (!window.ethereum) return alert("Install MetaMask");
     const provider = new ethers.BrowserProvider(window.ethereum);
     const [acc] = await provider.send("eth_requestAccounts", []);
     setAccount(acc);
   }
 
-  /* ================= BUILDERS (SYNCED WITH NETHEREUM) ================= */
-
-  function buildDiplomaTypedData(dto, nonce, chainId) {
+  function buildSafeTxTypedData(calldata, safeNonce, chainId) {
     return {
       domain: {
-        name: "DiplomaSafe",
-        version: "1",
+      
         chainId,
         verifyingContract: SAFE_ADDRESS
       },
       types: {
         EIP712Domain: [
-          { name: "name", type: "string" },
-          { name: "version", type: "string" },
-          { name: "chainId", type: "uint256" },
-          { name: "verifyingContract", type: "address" }
-        ],
-        Diploma: [
          
-          { name: "holderName", type: "string" },
-          { name: "citizenId", type: "string" },
-          { name: "birthDate", type: "string" },
-          { name: "birthPlace", type: "string" },
-          { name: "gender", type: "string" },
-          { name: "ethnicity", type: "string" },
-          { name: "nationality", type: "string" },
-          { name: "major", type: "string" },
-          { name: "graduationYear", type: "uint256" },
-          { name: "graduationRank", type: "string" },
-          { name: "serialNumber", type: "string" },
-          
-          { name: "recipientSignatureName", type: "string" },
-          { name: "notes", type: "string" },
-          { name: "documentHash", type: "bytes32" },
-          { name: "arweaveId", type: "string" },
-          { name: "nonce", type: "uint256" }
-        ]
-      },
-      primaryType: "Diploma",
-      message: { ...dto, nonce: BigInt(nonce) }
-    };
-  }
-
-  function buildSafeTxTypedData(calldata, nonce, chainId) {
-    return {
-      domain: {
-        chainId,
-        verifyingContract: SAFE_ADDRESS
-      },
-      types: {
-        EIP712Domain: [
           { name: "chainId", type: "uint256" },
           { name: "verifyingContract", type: "address" }
         ],
@@ -151,126 +99,188 @@ export default function DiplomaSafeFinal() {
         gasPrice: 0n,
         gasToken: ethers.ZeroAddress,
         refundReceiver: ethers.ZeroAddress,
-        nonce: BigInt(nonce)
+        nonce: BigInt(safeNonce)
       }
     };
   }
 
-  /* ================= FLOW ================= */
-
   async function startProcess() {
     if (busy) return;
     setBusy(true);
+    setStatus("🚀 Starting...");
 
-    try {
+    // try
+     {
       const provider = new ethers.BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
       const network = await provider.getNetwork();
       const chainId = Number(network.chainId);
-      const user = await signer.getAddress();
 
-      // Khởi tạo contract để đọc dữ liệu live từ blockchain
-      const safeContract = new ethers.Contract(SAFE_ADDRESS, SAFE_ABI, signer);
-
-      // BƯỚC QUAN TRỌNG: Đồng bộ Nonce để tránh GS026
-      setStatus("🔍 Syncing nonce from Blockchain...");
-      const actualNonce = await safeContract.nonce();
-      console.log("Current Safe Nonce:", actualNonce.toString());
-
-      // 1. Lấy Calldata từ Backend
-      setStatus("1️⃣ Fetching calldata...");
-      const { data: cRes } = await axios.post(`${BASE_URL}/diploma/calldata`, diplomaDto);
-      const { calldata, txId, id } = cRes;
-      console.log(id);
-
-      // 2. Ký nội dung Diploma (Dùng actualNonce)
-      setStatus("2️⃣ Signing Diploma Content...");
-      const dTyped = buildDiplomaTypedData(diplomaDto, actualNonce, chainId);
-      const dSig = await signer.signTypedData(
-        dTyped.domain, 
-        { Diploma: dTyped.types.Diploma }, 
-        dTyped.message
-      );
+      // --- BƯỚC 1: KIỂM TRA QUYỀN CHỦ SỞ HỮU ---
+      const dipContract = new ethers.Contract(DIPLOMA_CONTRACT, DIPLOMA_DEBUG_ABI, provider);
+      const currentOwnerSC = await dipContract.owner();
       
-      await axios.post(`${BASE_URL}/sign`, {
-        txId,
-        type: SIGNATURE_TYPE.DIPLOMA,
-        typedDataJson: JSON.stringify(dTyped, bigIntReplacer),
-        signatureHex: dSig,
-        expectedSigner: user
-      });
+      console.group("🛡️ PERMISSION DIAGNOSTICS");
+      console.log("Safe Address:", SAFE_ADDRESS);
+      console.log("Contract Owner:", currentOwnerSC);
+      if (currentOwnerSC.toLowerCase() !== SAFE_ADDRESS.toLowerCase()) {
+         console.warn("Lưu ý: Safe chưa phải owner của Diploma Contract.");
+      }
+      console.groupEnd();
 
-      // 3. Ký Giao dịch Safe (Dùng cùng actualNonce đó)
-      setStatus("3️⃣ Signing Safe Transaction...");
-      const sTyped = buildSafeTxTypedData(calldata, actualNonce, chainId);
-      const sSig = await signer.signTypedData(
-        sTyped.domain, 
-        { SafeTx: sTyped.types.SafeTx }, 
-        sTyped.message
+      // --- BƯỚC 2: LẤY CALLDATA TỪ API (GIỮ NGUYÊN DTO CŨ) ---
+      const safeContract = new ethers.Contract(SAFE_ADDRESS, SAFE_ABI, signer);
+      const safeNonce = await safeContract.nonce();
+
+      const diplomaDto = {
+        oldId: "468bbda4-c9b5-458f-9fe4-a4d8e1e0328e",
+       
+        content: "Cập nhật dữ liệu qua Safe Multisig",
+        newInfo: { 
+          serialNumber: "DIP-" + Date.now().toString(),
+          holderName: "Pham Van C",
+          citizenId: Date.now().toString(),
+          birthDate: "2000-03-01",
+          birthPlace: "Hanoi",
+          gender: "Male",
+          ethnicity: "Kinh",
+          nationality: "Vietnam",
+          major: "Blockchain",
+          graduationYear: 2025,
+          graduationRank: "Excellent",
+          Id: "none",
+          recipientSignatureName: "Pham Van C",
+          notes: "Good student",
+          documentHash: normalizeBytes32("3f8b2c4e9d1a7f6c5b0e2a4d9c7f8e1b6a3c5d9e2f4a8b7c6d1e0f9a2b4c8f"),
+          issueTimestamp : 12121212,
+          isValid : true,
+          arweaveId: "arweave-xyz",
+          amendmentCount: 0
+        }
+      };
+
+      setStatus("📦 Fetching Calldata...");
+      const { data: cRes } = await axios.post(`${BASE_URL}/revoke/calldata`, diplomaDto);
+      console.log(cRes);
+      const { calldata, txId } = cRes;
+
+      if (!calldata || calldata === "0x") {
+  throw new Error("❌ Backend returned EMPTY calldata. DTO / ABI mismatch.");
+}
+
+
+      // --- BƯỚC 4: KIỂM TRA HASH VÀ KÝ (EIP-712) ---
+      const typedData = buildSafeTxTypedData(calldata, safeNonce, chainId);
+      const chainHash = await safeContract.getTransactionHash(
+        DIPLOMA_CONTRACT, 0, calldata, 0, 0, 0, 0,
+        ethers.ZeroAddress, ethers.ZeroAddress, safeNonce
       );
+      const feHash = ethers.TypedDataEncoder.hash(typedData.domain, { SafeTx: typedData.types.SafeTx }, typedData.message);
+      
+      console.log("Hash Match:", feHash === chainHash);
 
+      setStatus("✍️ Signing...");
+      const signature = await signer.signTypedData(typedData.domain, { SafeTx: typedData.types.SafeTx }, typedData.message);
+
+      // --- BƯỚC 3: STATIC CALL (KIỂM TRA LỖI REVERT TRƯỚC KHI KÝ) ---
+      setStatus("🔍 Simulating Transaction...");
+//       try {
+//           console.log(calldata);
+//           console.log(diplomaDto.newInfo.documentHash);
+//              console.log(diplomaDto.newInfo.documentHash.length);
+//              console.log("Length:", diplomaDto.newInfo.documentHash.length);
+// console.log("Is hex string:", ethers.isHexString(diplomaDto.newInfo.documentHash));
+// console.log("Is bytes32:", ethers.isHexString(diplomaDto.newInfo.documentHash, 32));
+// console.log("Raw value:", JSON.stringify(diplomaDto.newInfo.documentHash));
+// console.log("CALLEDATA RAW:", calldata);
+// console.log("CALLEDATA LENGTH:", calldata?.length);
+
+//           console.log(diplomaDto);
+//           const dipInterface = new ethers.Interface(DIPLOMA_DEBUG_ABI);
+//           // Decode calldata để lấy các tham số truyền vào
+//           const decoded = dipInterface.decodeFunctionData("replaceDiploma", calldata);
+          
+//           // Giả lập cuộc gọi từ Safe Address
+//           await dipContract.replaceDiploma.staticCall(
+//               decoded[0], decoded[1], decoded[2],
+//               { from: SAFE_ADDRESS }
+//           );
+//           console.log("✅ Simulation Successful: Logic is valid.");
+//       } catch (simError) {
+//           console.group("🛑 STATIC CALL FAILED (REVERT REASON)");
+//           console.error("Reason:", simError.reason || simError.message);
+//           console.error("Error Object:", simError);
+//           console.groupEnd();
+//           // Quăng lỗi ra để catch bên ngoài xử lý hiển thị status
+//           throw new Error(`SC Revert: ${simError.reason || "Dữ liệu calldata không hợp lệ"}`);
+//       }
+try {
+    await dipContract.replaceDiploma.staticCall(
+        diplomaDto.oldId,
+        diplomaDto.content,
+        diplomaDto.newInfo,
+        { from: SAFE_ADDRESS }
+    );
+
+    console.log("✅ Simulation Successful: Logic is valid.");
+} catch (simError) {
+    console.group("🛑 STATIC CALL FAILED (REVERT REASON)");
+    console.error("Reason:", simError.reason || simError.message);
+    console.error("Error Object:", simError);
+    console.groupEnd();
+
+    throw new Error(`SC Revert: ${simError.reason || "Invalid data"}`);
+}
+
+      // --- BƯỚC 5: GỬI CHỮ KÝ VÀ THỰC THI ---
+      setStatus("📤 Submitting Signature...");
       const { data: signRes } = await axios.post(`${BASE_URL}/sign`, {
         txId,
-        type: SIGNATURE_TYPE.SAFETX,
-        typedDataJson: JSON.stringify(sTyped, bigIntReplacer),
-        signatureHex: sSig,
-        expectedSigner: user
+        type: 1,
+        typedDataJson: JSON.stringify(typedData, bigIntReplacer),
+        signatureHex: signature,
+        expectedSigner: account
       });
 
-      // 4. Kiểm tra đủ chữ ký và thực thi
       if (signRes.status === "READY") {
-        setStatus("🚀 Executing on-chain...");
-        const combinedSigs = combineSignatures(signRes.signatures);
+        setStatus("🚀 Executing Transaction...");
+        const combined = "0x" + signRes.signatures
+            .sort((a, b) => a.signer.toLowerCase().localeCompare(b.signer.toLowerCase()))
+            .map(s => s.signature.replace("0x", ""))
+            .join("");
 
         const tx = await safeContract.execTransaction(
           DIPLOMA_CONTRACT, 0n, calldata, 0, 0n, 0n, 0n,
-          ethers.ZeroAddress, ethers.ZeroAddress, combinedSigs
+          ethers.ZeroAddress, ethers.ZeroAddress, combined,
+          { gasLimit: 2000000 }
         );
-
-        setStatus("⛏️ Transaction pending...");
-        const receipt = await tx.wait();
-
-        if (receipt.status === 1) {
-            setStatus("💾 Saving to database...");
-            // GỌI API DATABASE SAU KHI EXECUTE THÀNH CÔNG
-            await axios.post(`${BASE_URL}/database?txId=${txId}&id=${id}`);
-            setStatus("🎉 DONE! Hash: " + tx.hash);
-        } else {
-            setStatus("❌ Transaction reverted on-chain.");
-        }
-        setStatus("🎉 DONE! Transaction: " + tx.hash);
+        
+        console.log("Tx Hash:", tx.hash);
+        await tx.wait();
+        setStatus("🎉 Giao dịch thành công!");
       } else {
-        setStatus(`⏳ Signed! (${signRes.signedCount}/${signRes.required} owners)`);
+        setStatus(`⏳ Chờ thêm chữ ký (${signRes.currentCount}/${signRes.requiredCount})`);
       }
 
-    } catch (e) {
-      console.error("PROCESS ERROR:", e);
-      setStatus("❌ " + (e.response?.data || e.message));
-    } finally {
-      setBusy(false);
-    }
+    } 
+    // catch (e) {
+    //   console.error("StartProcess Error:", e);
+    //   setStatus("❌ " + (e.reason || e.message));
+    // } finally {
+    //   setBusy(false);
+    // }
   }
 
   return (
-    <div style={{ padding: 40, fontFamily: 'sans-serif' }}>
-      <h2 style={{ color: '#333' }}>🎓 Diploma Safe Multisig</h2>
-      <div style={{ background: '#f9f9f9', padding: 20, borderRadius: 10, border: '1px solid #ddd' }}>
-        <p><b>Wallet:</b> {account || "Not connected"}</p>
-        <p><b>Status:</b> <span style={{ color: '#007bff' }}>{status}</span></p>
-        
-        {!account ? (
-          <button onClick={connect} style={btnStyle}>Connect MetaMask</button>
-        ) : (
-          <button onClick={startProcess} disabled={busy} style={busy ? disabledBtnStyle : btnStyle}>
-            {busy ? "Processing..." : "Sign & Execute Flow"}
-          </button>
-        )}
+    <div style={{ padding: 40, fontFamily: "sans-serif" }}>
+      <h2>Safe Multisig Diploma Manager</h2>
+      <button onClick={connect} style={{ marginRight: 10 }}>Connect Wallet</button>
+      <button onClick={startProcess} disabled={busy || !account}>
+        {busy ? "Processing..." : "Sign & Execute"}
+      </button>
+      <div style={{ marginTop: 20, padding: 15, background: "#f0f0f0", borderRadius: 8 }}>
+        <strong>Status:</strong> {status}
       </div>
     </div>
   );
 }
-
-const btnStyle = { backgroundColor: '#28a745', color: 'white', padding: '12px 24px', border: 'none', borderRadius: 5, cursor: 'pointer', fontSize: '16px' };
-const disabledBtnStyle = { ...btnStyle, backgroundColor: '#ccc', cursor: 'not-allowed' };
-
-1

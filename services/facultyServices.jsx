@@ -7,8 +7,8 @@ export const archive = async (id) => {
 }
 
 
-export const addFaculty = async (name) =>{
-    const res = await api.post(`Faculty/${name}`);
+export const addFaculty = async (name, code) =>{
+    const res = await api.post(`Faculty?name=${name}&code=${code}`);
     return res;
 }
 

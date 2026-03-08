@@ -7,7 +7,7 @@ import Dashboard from "../page/Dashboard/dashboard";
 import Approval from "../page/Dashboard/Approval";
 import IssueDiploma from "../page/Diploma/IssueDiploma";
 import IssueCopy from "../page/Copy/Copy";
-import IssueAmend from "../page/Revoke/Revoke";
+import Revoke from "../page/Revoke/Revoke";
 import HandleExcel from "../page/Diploma/HandleExcel";
 import Majors from "../page/Majors/Majors";
 import Faculty from "../page/Majors/Faculty";
@@ -18,6 +18,8 @@ import UserManager from "../page/Settings/UserManager";
 import Guest from "../page/Guest/guest";
 import Login from "../page/Login/login";
 import DiplomaSafeFinal from "../page/Diploma/demo";
+import IssueAmend from "../page/Revoke/Amend";
+import CertificateShowcase from "../page/Diploma/Show";
 
 
 const ROLES = {
@@ -54,12 +56,29 @@ function App() {
             </ProtectedRoute>
           }
         />
+         <Route
+          path="/revoke"
+          element={
+            <ProtectedRoute roles={[ROLES.ADMIN]}>
+              <Layout><Revoke /></Layout>
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/issue"
           element={
             <ProtectedRoute roles={[ROLES.ADMIN]}>
               <Layout><IssueDiploma /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
+          <Route
+          path="/show"
+          element={
+            <ProtectedRoute roles={[ROLES.ADMIN]}>
+              <Layout><CertificateShowcase /></Layout>
             </ProtectedRoute>
           }
         />
@@ -132,6 +151,15 @@ function App() {
           element={
             <ProtectedRoute roles={[ROLES.ADMIN]}>
               <Layout><AddNoti /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
+         <Route
+          path="/amend"
+          element={
+            <ProtectedRoute roles={[ROLES.ADMIN]}>
+              <Layout><IssueAmend /></Layout>
             </ProtectedRoute>
           }
         />

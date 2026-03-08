@@ -9,7 +9,9 @@ import {
   GraduationCap,
   Users,
   Bell,
-  LogOut
+  LogOut,
+  FileEdit,
+  GitPullRequest
 } from "lucide-react";
 
 const Sidebar = () => {
@@ -47,7 +49,7 @@ const Sidebar = () => {
       group: "HỆ THỐNG",
       items: [
         { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-        { to: "/sendnoti", icon: Bell, label: "Thông báo" }
+        { to: "/request", icon: GitPullRequest, label: "Phê duyệt" },
       ]
     },
     {
@@ -55,14 +57,18 @@ const Sidebar = () => {
       items: [
         { to: "/issue", icon: FilePlus, label: "Cấp văn bằng" },
         { to: "/copy", icon: CheckCircle2, label: "Cấp bản sao" },
-        { to: "/revoke", icon: ShieldAlert, label: "Phụ lục" }
+        { to: "/revoke", icon: ShieldAlert, label: "Thu hồi" },
+        { to: "/amend", icon: FileEdit, label: "Chỉnh sửa" }
+
       ]
     },
     {
       group: "KHÁC",
       items: [
         { to: "/majors", icon: GraduationCap, label: "Ngành học" },
-        { to: "/manager", icon: Users, label: "Quản lý tài khoản" }
+        { to: "/manager", icon: Users, label: "Quản lý tài khoản" },
+        { to: "/sendnoti", icon: Bell, label: "Thông báo" }
+
       ]
     }
   ];

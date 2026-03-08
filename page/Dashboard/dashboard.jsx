@@ -7,36 +7,45 @@ import {
   FileSearch,
   Clock,
   Fingerprint,
-  Download,
+  ShieldCheck,
   Search,
-  Database,
-  UserCheck,
-  ChevronRight
+  User,
+  ExternalLink
 } from "lucide-react";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-
   const [page, setPage] = useState(1);
-  const [size] = useState(5);
+  const [size] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeTableFilter, setActiveTableFilter] = useState("all");
 
- 
-  const parseDtoList = (rawData) => {
-    if (!rawData) return [];
+  const getTableTypeInfo = (tableValue) => {
+    switch (tableValue) {
+      case 0: return { label: "Cấp mới", color: "text-emerald-600 bg-emerald-50 border-emerald-100" };
+      case 1: return { label: "Chỉnh sửa", color: "text-amber-600 bg-amber-50 border-amber-100" };
+      case 2: return { label: "Bản sao", color: "text-blue-600 bg-blue-50 border-blue-100" };
+      default: return null;
+    }
+  };
+
+  const parseFirstDto = (rawData) => {
+    if (!rawData) return { name: "---", major: "---", year: "---", count: 0 };
     try {
       const parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
-      
-      if (parsed && Array.isArray(parsed.dto)) {
-        return parsed.dto;
-      }
-      return [];
+      const dtoList = parsed && Array.isArray(parsed.dto) ? parsed.dto : [];
+      if (dtoList.length === 0) return { name: "---", major: "---", year: "---", count: 0 };
+      return {
+        name: dtoList[0].HolderName,
+        major: dtoList[0].Major,
+        year: dtoList[0].Year,
+        count: dtoList.length
+      };
     } catch (error) {
-      console.error("Lỗi parse dữ liệu:", error);
-      return [];
+      return { name: "Lỗi dữ liệu", major: "---", year: "---", count: 0, error };
     }
   };
 
@@ -48,196 +57,192 @@ const Dashboard = () => {
         const apiResponse = res.data;
 
         if (apiResponse && apiResponse.items) {
-       
-        const uniqueItems = [];
-        const seenTargetIds = new Set();
+          // Lọc table !== 3 và lọc theo tab ngay tại client (hoặc truyền param nếu API hỗ trợ)
+          const filteredItems = apiResponse.items.filter(item => {
+            const isNotTable3 = item.table !== 3;
+            const matchesTab = activeTableFilter === "all" || item.table === activeTableFilter;
+            return isNotTable3 && matchesTab;
+          });
 
-        apiResponse.items.forEach((item) => {
-          if (!seenTargetIds.has(item.targetId)) {
-            seenTargetIds.add(item.targetId);
-            uniqueItems.push(item);
-          }
-        });
-
-        setData(uniqueItems); 
-        setTotalPages(apiResponse.pageTotal || 1);
-        setPage(apiResponse.pageNumber || pageIndex);
+          setData(filteredItems);
+          setTotalPages(apiResponse.pageTotal || 1);
+          setPage(apiResponse.pageNumber || pageIndex);
         }
       } catch (error) {
-        console.error("Lỗi gọi API:", error);
+        console.error("Lỗi tải dữ liệu:", error);
       } finally {
         setLoading(false);
       }
     },
-    [searchTerm]
+    [searchTerm, activeTableFilter]
   );
 
   useEffect(() => {
     loadLogs(1, size);
   }, [loadLogs, size]);
 
-  // ĐỊNH NGHĨA CÁC CỘT HIỂN THỊ
   const columns = [
     {
-      header: "Giao dịch & Thời gian",
+      header: "Mã Giao Dịch",
       render: (row) => (
-        <div className="space-y-1.5 min-w-[150px]">
-          <div className="flex items-center gap-2 text-blue-600 font-mono text-[11px] bg-blue-50 px-2 py-1 rounded-md border border-blue-100 w-fit">
-            <Fingerprint size={12} />
-            <span className="font-bold">
-              {row.issuer ? `${row.issuer.substring(0, 6)}...${row.issuer.slice(-4)}` : "N/A"}
+        <div className="flex items-center gap-2 group cursor-help">
+          <div className="p-2 bg-slate-50 rounded-lg border border-slate-100 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+            <Fingerprint size={14} />
+          </div>
+          <div className="flex flex-col">
+            <span className="font-mono text-[11px] font-bold text-slate-600">
+              {row.issuer?.substring(0, 10)}...
+            </span>
+            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-tight flex items-center gap-1">
+              <Clock size={10} /> {new Date(row.timestamp).toLocaleDateString("vi-VN")}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-slate-400 text-[10px] pl-1">
-            <Clock size={12} />
-            <span>{new Date(row.timestamp).toLocaleString("vi-VN")}</span>
-          </div>
-          {row.isOnChain && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-700">
-              BLOCKCHAIN VERIFIED
-            </span>
-          )}
         </div>
       )
     },
     {
-      header: "Chi tiết văn bằng trong lô (DTO)",
+      header: "Phân Loại",
       render: (row) => {
-        const pDtoList = parseDtoList(row.data);
-
-        if (pDtoList.length === 0) {
-          return <span className="text-slate-400 italic text-xs">Không có dữ liệu văn bằng</span>;
-        }
-
+        const type = getTableTypeInfo(row.table);
+        return type ? (
+          <span className={`px-2 py-1 rounded-md text-[9px] font-black border uppercase tracking-widest whitespace-nowrap ${type.color}`}>
+            {type.label}
+          </span>
+        ) : null;
+      }
+    },
+    {
+      header: "Chủ Văn Bằng",
+      render: (row) => {
+        const info = parseFirstDto(row.data);
         return (
-          <div className="space-y-3 py-2 min-w-[400px]">
-            {pDtoList.map((person, index) => (
-              <div 
-                key={index} 
-                onClick={() => navigate("/revoke", { 
-                  state: { 
-                    fullData: row,         
-                    selectedIndex: index,   
-                    selectedPerson: person  
-                  } 
-                })}
-                className="group p-3 bg-white border border-slate-200 rounded-xl hover:bg-red-50 hover:border-red-200 transition-all cursor-pointer relative overflow-hidden"
-                
-              >
-                <div className="flex justify-between items-center mb-2 pb-2 border-b border-slate-50">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 bg-slate-800 text-white rounded-lg flex items-center justify-center text-[10px] font-bold">
-                      {index + 1}
-                    </div>
-                    <span className="font-extrabold text-slate-700 text-sm uppercase tracking-tight">
-                      {person.HolderName}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] font-mono bg-amber-50 text-amber-700 px-2 py-0.5 rounded border border-amber-100">
-                    <ChevronRight size={10} />
-                    {person.SerialNumber}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
-                  {Object.entries(person).map(([key, value]) => {
-                    const hiddenFields = ["HolderName", "SerialNumber", "DocumentHash", "Id" , "IsValid", "AmendmentCount", "ArweaveId", "RecipientSignatureName", "IssueTimestamp"];
-                    if (hiddenFields.includes(key)) return null;
-
-                    return (
-                      <div key={key} className="flex flex-col">
-                        <span className="text-[9px] uppercase font-bold text-slate-400 leading-none mb-1">
-                          {key}
-                        </span>
-                        <span className="text-[11px] text-slate-600 font-medium truncate" title={String(value)}>
-                          {String(value) || "---"}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-extrabold text-slate-700 uppercase truncate max-w-[150px]">
+              {info.name}
+            </span>
+            {info.count > 1 && (
+              <span className="bg-slate-100 text-slate-500 text-[9px] font-black px-1.5 py-0.5 rounded border border-slate-200">
+                +{info.count - 1}
+              </span>
+            )}
           </div>
         );
       }
     },
-   
+    {
+      header: "Ngành Đào Tạo",
+      render: (row) => {
+        const info = parseFirstDto(row.data);
+        return (
+          <span className="text-[11px] font-semibold text-slate-500 truncate max-w-[200px] block">
+            {info.major}
+          </span>
+        );
+      }
+    },
+    {
+      header: "Năm TN",
+      render: (row) => {
+        const info = parseFirstDto(row.data);
+        return (
+          <span className="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+            {info.year}
+          </span>
+        );
+      }
+    },
+    {
+      header: "Thao Tác",
+      render: (row) => (
+        <button
+          onClick={() => navigate("/diploma", { state: { fullData: row } })}
+          className="p-2 hover:bg-slate-100 text-slate-400 hover:text-blue-600 rounded-lg transition-all"
+          title="Xem chi tiết"
+        >
+          <ExternalLink size={16} />
+        </button>
+      )
+    }
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-4 md:p-8 font-sans">
-      
-      {/* HEADER SECTION */}
+    <div className="space-y-6 font-sans text-slate-600 bg-[#f8fafc] min-h-screen p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-5">
-            <div className="p-4 bg-blue-600 text-white rounded-2xl shadow-xl shadow-blue-100">
-              <LayoutDashboard size={32} />
+        
+        {/* HEADER */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-600 rounded-xl text-white shadow-lg">
+              <ShieldCheck size={24} />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight uppercase">
-                Hệ thống quản lý văn bằng
-              </h1>
-              <div className="flex items-center gap-2 text-slate-500 text-sm">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Dữ liệu Ledger phân tán thực tế
-              </div>
+              <h2 className="text-xl font-bold text-slate-800 tracking-tight uppercase">Hệ Thống Quản Trị</h2>
+              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em]">Bảng Nhật Ký Giao Dịch</p>
             </div>
           </div>
-
-          <div className="flex gap-3 w-full md:w-auto">
-            <button
-              onClick={() => navigate("/approval")}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-bold transition-transform active:scale-95 shadow-lg shadow-amber-100"
-            >
-              <FileSearch size={20} />
-              Xử lý đơn
-            </button>
-            <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm">
-              <Download size={20} />
-              Báo cáo
-            </button>
-          </div>
+          <button
+            onClick={() => navigate("/approval")}
+            className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-black transition-all shadow-md active:scale-95"
+          >
+            <FileSearch size={16} /> Phê Duyệt Hồ Sơ
+          </button>
         </div>
 
-        {/* TABLE SECTION */}
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50/50">
-            <div className="flex items-center gap-2 font-bold text-slate-700">
-              <Database size={20} className="text-blue-600" />
-              <span>NHẬT KÝ TRUY XUẤT NGUỒN GỐC</span>
+        {/* DATA TABLE CONTAINER */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          
+          {/* TOOLBAR */}
+          <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-center gap-4">
+            
+            {/* TABS - LỌC THEO LOẠI BẢNG */}
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/50">
+              {["all", 0, 1, 2].map((id) => (
+                <button
+                  key={id}
+                  onClick={() => setActiveTableFilter(id)}
+                  className={`px-5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                    activeTableFilter === id
+                      ? "bg-white text-blue-600 shadow-sm border border-slate-200/50"
+                      : "text-slate-400 hover:text-slate-600"
+                  }`}
+                >
+                  {id === "all" ? "Tất cả" : id === 0 ? "Cấp mới" : id === 1 ? "Chỉnh sửa" : "Bản sao"}
+                </button>
+              ))}
             </div>
 
-            <div className="relative w-full md:w-80">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            {/* Ô TÌM KIẾM THEO STYLE FORM */}
+            <div className="relative w-full lg:w-72">
+              <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Tìm tên, CCCD, Serial..."
+                placeholder="TÌM KIẾM NHANH..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && loadLogs(1, size)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all outline-none"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-[10px] font-bold uppercase tracking-widest outline-none focus:bg-white focus:border-blue-400 transition-all placeholder:text-slate-300"
               />
             </div>
           </div>
 
-          <div className="relative min-h-[400px]">
+          {/* TABLE AREA */}
+          <div className="relative overflow-hidden">
             {loading && (
-              <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center z-50">
-                <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-2" />
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Đang đồng bộ...</span>
+              <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center z-50 font-black text-[10px] text-blue-600 tracking-[0.3em] uppercase animate-pulse">
+                Đang cập nhật...
               </div>
             )}
-
-            <DynamicTable
-              columns={columns}
-              data={data}
-              currentPage={page}
-              totalPages={totalPages}
-              pageSize={size}
-              onPageChange={(p) => loadLogs(p, size)}
-            />
+            
+            {/* Style ghi đè cho DynamicTable để trông phẳng hơn */}
+            <div className="[&_table]:w-full [&_thead]:bg-slate-50/50 [&_th]:text-[10px] [&_th]:font-black [&_th]:uppercase [&_th]:tracking-widest [&_th]:text-slate-400 [&_th]:py-4 [&_th]:px-6 [&_td]:py-4 [&_td]:px-6 [&_tr]:border-b [&_tr]:border-slate-50 [&_tr:hover]:bg-slate-50/30 transition-all">
+              <DynamicTable
+                columns={columns}
+                data={data}
+                currentPage={page}
+                totalPages={totalPages}
+                pageSize={size}
+                onPageChange={(p) => loadLogs(p, size)}
+              />
+            </div>
           </div>
         </div>
       </div>

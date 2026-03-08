@@ -85,7 +85,7 @@ export async function startBulkProcess(type, dataList) {
         break;
 
       case "revoke":
-        apiUrl = `${import.meta.env.VITE_BASE_URL}revoke/bulk/calldata`;
+        apiUrl = `${import.meta.env.VITE_BASE_URL}Contract/revoke/bulk/calldata`;
         break;
 
       default:
@@ -94,7 +94,10 @@ export async function startBulkProcess(type, dataList) {
     }
 
     console.log(apiUrl);
-
+    console.log(JSON.stringify({
+      dto: dataList,
+      SafeNonce: Number(currentNonce)
+    }));
     const { data: bulk } = await axios.post(apiUrl, {
       dto: dataList,
       SafeNonce: Number(currentNonce)
