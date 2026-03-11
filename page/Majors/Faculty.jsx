@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import DynamicTable from "../../components/dynamicTable";
-import { getFacultyId } from "../../services/facultyServices";
+import { getAll } from "../../services/authServices";
 import { ArrowUpDown, Filter, Search, Plus, FileSpreadsheet, UserPlus, ChevronDown } from "lucide-react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
@@ -64,9 +64,11 @@ const Faculty = () => {
     setLoading(true);
     try {
       // Giả sử API nhận thêm tham số năm tốt nghiệp (khóa)
-      const res = await getFacultyId(facultyId, pageIndex, pageSize, selectedYear !== "all" ? selectedYear : "");
+      const res = await getAll(pageIndex, pageSize);
+      console.log(res.data.items);
       const apiRes = res.data;
       if (apiRes?.items) {
+        
         setData(apiRes.items);
         setTotalPages(apiRes.pageTotal || 1);
         setPage(apiRes.pageNumber || pageIndex);
@@ -173,32 +175,14 @@ const Faculty = () => {
           {/* ADD STUDENT DROPDOWN */}
           <div className="relative" ref={dropdownRef}>
             <button 
-              onClick={() => setShowAddOptions(!showAddOptions)}
+              onClick={() => navigate(`/studentform?facultyId=${id}`)}
               className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-100 active:scale-95"
             >
               <Plus size={16} />
               Thêm sinh viên
-              <ChevronDown size={14} className={`transition-transform duration-200 ${showAddOptions ? 'rotate-180' : ''}`} />
             </button>
 
-            {showAddOptions && (
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-100 rounded-2xl shadow-xl z-[60] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                <button 
-                  onClick={() => navigate(`/add-manual?facultyId=${id}`)}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors border-b border-slate-50"
-                >
-                  <UserPlus size={16} />
-                  Nhập thủ công
-                </button>
-                <button 
-                  onClick={() => navigate(`/process`)}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
-                >
-                  <FileSpreadsheet size={16} />
-                  Nhập từ file Excel
-                </button>
-              </div>
-            )}
+           
           </div>
         </div>
       </div>

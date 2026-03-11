@@ -12,3 +12,9 @@ export const getInfor = async(id) =>{
     const res = await api.get(`Account/infor/${id}`);
     return res;
 } 
+
+
+export const getAll = async (page, size) => {
+    const res = await api.get(`Account/all?page=${page}&size=${size}`);
+    return res;
+}

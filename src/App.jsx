@@ -1,7 +1,7 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
-
+import StudentForm from "../page/Majors/StudentForm"
 import Layout from "../components/layout/layout";
 import Dashboard from "../page/Dashboard/dashboard";
 import Approval from "../page/Dashboard/Approval";
@@ -61,6 +61,15 @@ function App() {
           element={
             <ProtectedRoute roles={[ROLES.ADMIN]}>
               <Layout><Revoke /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/studentform"
+          element={
+            <ProtectedRoute roles={[ROLES.ADMIN]}>
+              <Layout><StudentForm /></Layout>
             </ProtectedRoute>
           }
         />
@@ -169,6 +178,17 @@ function App() {
           element={
             <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
               <Layout><Infor /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
+
+        
+        <Route
+          path="/approval"
+          element={
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
+              <Layout><Approval /></Layout>
             </ProtectedRoute>
           }
         />

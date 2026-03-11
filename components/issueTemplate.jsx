@@ -4,7 +4,7 @@ import { useExcel } from "../hooks/useExcel";
 import * as facultyService from "../services/facultyServices";
 import { useNavigate } from "react-router-dom";
 
-const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi, processType = "diploma", type="0" }) => {
+const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi , type }) => {
   const { formData, isSubmitting, handleChange, handleSubmit } =
     useExcel(initialState, onSubmitApi);
 
@@ -48,18 +48,22 @@ const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi, pro
           </div>
         </div>
 
-      <button
-        type="button"
-        onClick={() =>
-          navigate("/process", {
-            state: { processType, type }
-          })
-        }
-        className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
-      >
-        <FileUp size={18} className="text-blue-600" />
-        Nhập Excel
-      </button>
+    <button
+      type="button"
+      onClick={() => {
+        navigate("/process", {
+          state: { 
+            // processType, // "diploma" | "amend" | "insertStudent"
+            excelType: type
+            // title: title
+          }
+        });
+      }}
+      className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
+    >
+      <FileUp size={18} className="text-blue-600" />
+      Nhập Excel
+    </button>
       </div>
 
       <form

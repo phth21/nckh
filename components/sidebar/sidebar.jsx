@@ -49,7 +49,7 @@ const Sidebar = () => {
       group: "HỆ THỐNG",
       items: [
         { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-        { to: "/request", icon: GitPullRequest, label: "Phê duyệt" },
+        { to: "/approval", icon: GitPullRequest, label: "Phê duyệt" },
       ]
     },
     {
@@ -78,7 +78,7 @@ const Sidebar = () => {
       group: "CÁ NHÂN",
       items: [
         { to: `/infor?id=${id}`, icon: LayoutDashboard, label: "Trang cá nhân" },
-        { to: "/request", icon: GraduationCap, label: "Bổ sung chứng chỉ" }
+        { to: "/approval", icon: GraduationCap, label: "Bổ sung chứng chỉ" }
       ]
     }
   ];

@@ -45,8 +45,25 @@ export function combineSignatures(list) {
     try {
       console.log("📄 Reading CSV...");
       const { data } = await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/readcsv?type=${type}`, formData);
-      console.log(`Loaded ${data.length} diplomas`);
-      return data;
+      console.log(data);
+      console.log(data.errors);
+      if (data.errors.length!=0){
+         const validationErrors = data.errors;
+          let errorMessage = "";
+
+          if (validationErrors) {
+            const allErrors = Object.values(validationErrors).flat();
+            
+            errorMessage = allErrors.join("\n");
+          } else {
+            errorMessage = data.errors || "Đã có lỗi xảy ra!";
+          }
+
+          alert(errorMessage);
+      }
+      console.log(`Loaded ${data.data.length} diplomas`);
+      console.log(data.data);
+      return data.data;
     } catch (err) {
       console.log("❌ CSV error: " + err.message);
     }
@@ -98,20 +115,29 @@ export async function startBulkProcess(type, dataList) {
       dto: dataList,
       SafeNonce: Number(currentNonce)
     }));
-    const { data: bulk } = await axios.post(apiUrl, {
+    console.log(JSON.stringify({
+      dto: dataList,
+      SafeNonce: Number(currentNonce)
+    }, null, 2));
+    try {
+const { data: bulk } = await axios.post(apiUrl, {
       dto: dataList,
       SafeNonce: Number(currentNonce)
     });
 
+    
 
    
-    const { calldata, txId } = bulk;
-    const diplomaid = bulk.diplomaId;
-    console.log(diplomaid);
-    console.log(txId);
-    const id = diplomaid.map(item => item.modelId).join(',');
-
-    console.log(id);
+    // const { calldata,diplomaId } = bulk;
+    console.log(bulk);
+    const diplomaId = bulk.diplomaId
+    const calldata = bulk.calldata;
+    console.log(bulk.calldata);
+    console.log(diplomaId);
+    console.log(bulk.txId);
+    // const id = diplomaid.map(item => item.modelId).join(',');
+    const txId = bulk.txId;
+    // console.log(id);
 
     const typedData = {
       domain: {
@@ -165,6 +191,7 @@ export async function startBulkProcess(type, dataList) {
       expectedSigner: user,
       typedDataJson: JSON.stringify(typedData, bigIntReplacer)
     });
+    
 
     const combinedSigs = combineSignatures(sigRes.signatures);
     console.log(import.meta.env.VITE_MULTI_SEND_ADDRESS);
@@ -185,14 +212,29 @@ export async function startBulkProcess(type, dataList) {
        if (receipt.status === 1) {
            
           
-            await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/database?txId=${txId}&id=${id}`);
+            await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/database?`,diplomaId);
             
         } else {
            alert("Revert")
         }
 
 
-    return execTx.hash, id;
+    return execTx.hash;
+    }
+    catch (err) {
+          const validationErrors = err.response?.data?.errors;
+          let errorMessage = "";
+
+          if (validationErrors) {
+            const allErrors = Object.values(validationErrors).flat();
+            
+            errorMessage = allErrors.join("\n");
+          } else {
+            errorMessage = err.response?.data?.title || "Đã có lỗi xảy ra!";
+          }
+
+          alert(errorMessage);
+}
 
   }
   catch (e){

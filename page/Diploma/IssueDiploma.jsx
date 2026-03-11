@@ -18,15 +18,15 @@ const IssueDiploma = () => {
     major: "",              
     graduationYear: new Date().getFullYear(),     
     graduationRank: "Khá",     
-    serialNumber: "",       
+    // serialNumber: "",       
     recipientSignatureName: "", 
     notes: "",              
-    id: "0",
-    documentHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
-    arweaveId: "",
-    issueTimestamp: 0,
-    isValid: true,
-    amendmentCount: 0
+    // id: "0",
+    // documentHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
+    // arweaveId: "",
+    // issueTimestamp: 0,
+    // isValid: true,
+    // amendmentCount: 0
   };
 
  
@@ -51,7 +51,7 @@ const IssueDiploma = () => {
         { name: "major", label: "Ngành đào tạo *",type: "select",placeholder: "-- Chọn ngành --" },
         { name: "graduationYear", label: "Năm tốt nghiệp *", type: "number" },
         { name: "graduationRank", label: "Xếp loại", type: "select", options: ["Xuất sắc", "Giỏi", "Khá", "Trung bình"] },
-        { name: "serialNumber", label: "Số hiệu văn bằng *", placeholder: "Số hiệu trên bằng" },
+        // { name: "serialNumber", label: "Số hiệu văn bằng *", placeholder: "Số hiệu trên bằng" },
         { name: "recipientSignatureName", label: "Người nhận bằng", placeholder: "Tên người ký nhận bằng" },
         { name: "notes", label: "Ghi chú", type: "textarea", fullWidth: true },
       ]
@@ -86,7 +86,7 @@ const IssueDiploma = () => {
     }
 
     const finalData = {
-      serialNumber: formData.serialNumber || "DIP-" + Date.now().toString(),
+      // serialNumber: formData.serialNumber || "DIP-" + Date.now().toString(),
       holderName: formData.holderName,
       citizenId: formData.citizenId,
       birthDate: formData.birthDate,
@@ -98,24 +98,24 @@ const IssueDiploma = () => {
       graduationYear: Number(formData.graduationYear),
       graduationRank: formData.graduationRank,
 
-      Id: "",   
+      // Id: "",   
 
       recipientSignatureName: formData.recipientSignatureName,
       notes: formData.notes,
 
-      documentHash:
-        formData.documentHash &&
-        formData.documentHash !== "0x0000000000000000000000000000000000000000000000000000000000000000"
-          ? formData.documentHash
-          : ethers.keccak256(
-              ethers.toUtf8Bytes(JSON.stringify(formData))
-            ),
+      // documentHash:
+      //   formData.documentHash &&
+      //   formData.documentHash !== "0x0000000000000000000000000000000000000000000000000000000000000000"
+      //     ? formData.documentHash
+      //     : ethers.keccak256(
+      //         ethers.toUtf8Bytes(JSON.stringify(formData))
+      //       ),
 
-      arweaveId: formData.arweaveId || "",
+      // arweaveId: formData.arweaveId || "",
 
-      issueTimestamp: Math.floor(Date.now() / 1000),
-      isValid: true,
-      amendmentCount: 0,
+      // issueTimestamp: Math.floor(Date.now() / 1000),
+      // isValid: true,
+      // amendmentCount: 0,
     };
 
     console.log("Final object gửi đi:", finalData);
@@ -146,7 +146,8 @@ const IssueDiploma = () => {
         initialState={initialState}
         fields={fieldsConfig}
         onSubmitApi={handleDiplomaSubmit}
-        processType="diploma"
+        // processType="diploma",
+        type="0"
       />
     </div>
   );

@@ -14,11 +14,9 @@ export const useExcel = (initialState, submitApiFn) => {
     setDataList(list);
   };
 
-  // ✅ KHÔNG nhận event nữa
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // luôn gửi formData
       const result = await submitApiFn(formData);
       return { success: true, result };
     } catch (error) {
