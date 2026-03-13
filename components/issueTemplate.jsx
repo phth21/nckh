@@ -4,29 +4,33 @@ import { useExcel } from "../hooks/useExcel";
 import * as facultyService from "../services/facultyServices";
 import { useNavigate } from "react-router-dom";
 
-const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi , type }) => {
+const IssueTemplate = ({ 
+  title, 
+  subTitle, 
+  initialState, 
+  fields, 
+  onSubmitApi, 
+  type, 
+  showExcelButton = true // Mặc định là true, nếu không truyền sẽ hiện nút
+}) => {
   const { formData, isSubmitting, handleChange, handleSubmit } =
     useExcel(initialState, onSubmitApi);
 
-  
-
   const [faculties, setFaculties] = useState([]);
   const navigate = useNavigate();
-  const search='';
+  const search = '';
+
   useEffect(() => {
     const fetchFaculties = async () => {
       try {
         const res = await facultyService.getFaculty(1, 100, search);
-
         const data = res?.data?.items || res?.data || res;
-        console.log(data);
         setFaculties(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error("Lỗi lấy danh sách ngành:", error);
         setFaculties([]);
       }
     };
-
     fetchFaculties();
   }, []);
 
@@ -48,22 +52,23 @@ const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi , ty
           </div>
         </div>
 
-    <button
-      type="button"
-      onClick={() => {
-        navigate("/process", {
-          state: { 
-            // processType, // "diploma" | "amend" | "insertStudent"
-            excelType: type
-            // title: title
-          }
-        });
-      }}
-      className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
-    >
-      <FileUp size={18} className="text-blue-600" />
-      Nhập Excel
-    </button>
+        {/* LOGIC HIỂN THỊ NÚT EXCEL DỰA TRÊN BIẾN showExcelButton */}
+        {showExcelButton && (
+          <button
+            type="button"
+            onClick={() => {
+              navigate("/process", {
+                state: { 
+                  excelType: type
+                }
+              });
+            }}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
+          >
+            <FileUp size={18} className="text-blue-600" />
+            Nhập Excel
+          </button>
+        )}
       </div>
 
       <form
@@ -73,7 +78,6 @@ const IssueTemplate = ({ title, subTitle, initialState, fields, onSubmitApi , ty
         }}
         className="grid grid-cols-1 lg:grid-cols-3 gap-6"
       >
-        {/* LEFT CONTENT */}
         <div className="lg:col-span-2 space-y-6">
           {fields.map((group, idx) => (
             <div

@@ -75,11 +75,17 @@ const Sidebar = () => {
 
   const studentMenuItems =(id) => [
     {
+      group: "BỔ SUNG CHỨNG CHỈ",
+      items: [
+        { to: "/request", icon: GraduationCap, label: "Bổ sung chứng chỉ" },
+        { to: "/result", icon: GraduationCap, label: "Nhật ký bổ sung" }
+       
+        
+      ]},
+      {
       group: "CÁ NHÂN",
       items: [
-        { to: `/infor?id=${id}`, icon: LayoutDashboard, label: "Trang cá nhân" },
-        { to: "/approval", icon: GraduationCap, label: "Bổ sung chứng chỉ" }
-      ]
+         { to: `/infor?id=${id}`, icon: LayoutDashboard, label: "Ví chứng chỉ" } ]
     }
   ];
 

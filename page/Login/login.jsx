@@ -40,9 +40,11 @@ export default function LoginPage() {
           decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
         
         localStorage.setItem("role", role);
+        console.log(role);
         
         if (role=="Admin") navigate("/dashboard");
         else {
+          console.log(role);
           navigate("/infor");
         }
       }

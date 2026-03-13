@@ -20,11 +20,11 @@ import Login from "../page/Login/login";
 import DiplomaSafeFinal from "../page/Diploma/demo";
 import IssueAmend from "../page/Revoke/Amend";
 import CertificateShowcase from "../page/Diploma/Show";
-
-
+import Request from "../page/Request/request";
+import Submitted from "../page/Request/submitted";
 const ROLES = {
   ADMIN: "Admin",
-  STUDENT: "Student"
+  STUDENT: "User"
 };
 
 
@@ -86,7 +86,7 @@ function App() {
           <Route
           path="/show"
           element={
-            <ProtectedRoute roles={[ROLES.ADMIN]}>
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
               <Layout><CertificateShowcase /></Layout>
             </ProtectedRoute>
           }
@@ -182,6 +182,15 @@ function App() {
           }
         />
 
+         <Route
+          path="/result"
+          element={
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
+              <Layout><Submitted /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
 
         
         <Route
@@ -193,8 +202,20 @@ function App() {
           }
         />
 
+
+        <Route
+          path="/request"
+          element={
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
+              <Layout><Request /></Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        
+
         <Route path="/guest" element={<Guest />} />
-        <Route path="/demo" element={<DiplomaSafeFinal />} />
+        {/* <Route path="/demo" element={<DiplomaSafeFinal />} /> */}
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Guest />} />
 

@@ -144,9 +144,74 @@ const HandleExcel = ({
     }
   };
 
-  const HandleRevoke = async () =>{
+  const HandleRevoke = async (formData) =>{
+     
+    try {
+       if (!dataList || dataList.length === 0) {
+        alert("Không có dữ liệu để xử lý");
+        return;
+      }
+      let currentAcc = account || (await connectWallet());
+      if (!currentAcc) return;
 
+      
+
+      const first14Fields = [
+        "holderName", "citizenId", "birthDate", "birthPlace", 
+        "gender", "ethnicity", "nationality", "major", 
+        "graduationYear", "graduationRank", "serialNumber", 
+        "Id", "recipientSignatureName", "notes"
+      ];
+
+      const hasMissingData = first14Fields.some(field => {
+        const val = formData[field];
+        return val === null || val === undefined || val.toString().trim() === "";
+      });
+
+      const formattedList = dataList.map((formData) => {
+      const oldIdVal = formData._oldId;
+      const contentVal = formData._adjustmentContent;
+
+      const newInfoObj = {
+          holderName: formData.holderName || "",
+          citizenId: formData.citizenId || "",
+          birthDate: formatDate(formData.birthDate),
+          birthPlace: formData.birthPlace || "",
+          gender: formData.gender || "",
+          ethnicity: formData.ethnicity || "",
+          nationality: formData.nationality || "",
+          major: formData.major || "",
+          graduationYear: Number(formData.graduationYear) || 0,
+          graduationRank: formData.graduationRank || "",
+          recipientSignatureName: formData.recipientSignatureName || "",
+          notes: formData.notes || "",
+      };
+
+      return {
+          oldId: oldIdVal,
+          adjustmentContent: contentVal,
+          newInfo: newInfoObj
+      };
+  });
+
+
+
+     
+
+      // console.log("Payload gửi lên BE:", [payload]);
+      console.log(JSON.stringify([formattedList]));
+
+      const txHash = await utils.startBulkProcess("revoke", [formattedList]);
+
+      if (txHash) {
+        alert("Thao tác thành công!\nTxHash: " + txHash);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Lỗi: " + (err.reason || err.message));
+    }
   };
+  
 
   const HandleAmend = async () =>{
 
@@ -186,32 +251,7 @@ const handleDiploma = async () => {
       graduationRank: formData.graduationRank,     
       recipientSignatureName: formData.recipientSignatureName,
       notes: formData.notes,
-      // serialNumber: formData.serialNumber || "DIP-" + Date.now(),
-      //   holderName: formData.holderName,
-      //   citizenId: formData.citizenId,
-      //   birthDate: formData.birthDate,
-      //   birthPlace: formData.birthPlace,
-      //   gender: formData.gender,
-      //   ethnicity: formData.ethnicity,
-      //   nationality: formData.nationality,
-      //   major: formData.major,
-      //   graduationYear: Number(formData.graduationYear),
-      //   graduationRank: formData.graduationRank,
-      //   Id: "",
-      //   recipientSignatureName: formData.recipientSignatureName,
-      //   notes: formData.notes,
-      //   documentHash:
-      //     formData.documentHash &&
-      //     formData.documentHash !==
-      //       "0x0000000000000000000000000000000000000000000000000000000000000000"
-      //       ? formData.documentHash
-      //       : ethers.keccak256(
-      //           ethers.toUtf8Bytes(JSON.stringify(formData))
-      //         ),
-      //   arweaveId: formData.arweaveId || "",
-      //   issueTimestamp: Math.floor(Date.now() / 1000),
-      //   isValid: true,
-      //   amendmentCount: 0,
+     
       }));
 
       const txHash = await utils.startBulkProcess("diploma", formattedList);
@@ -230,84 +270,7 @@ const handleDiploma = async () => {
   };
 
 
-// const handleDiplomaSubmit = async (formData) => {
-//   try {
-//     let currentAcc = account;
 
-//     if (!currentAcc) {
-//       currentAcc = await connectWallet();
-//       if (!currentAcc) return;
-//     }
-
-//     const finalData = {
-    
-//       holderName: formData.holderName,
-//       citizenId: formData.citizenId,
-//       birthDate: formData.birthDate,
-//       birthPlace: formData.birthPlace,
-//       gender: formData.gender,
-//       ethnicity: formData.ethnicity,
-//       nationality: formData.nationality,
-//       major: formData.major,
-//       graduationYear: Number(formData.graduationYear),
-//       graduationRank: formData.graduationRank,
-
-//       // Id: "",   
-
-//       recipientSignatureName: formData.recipientSignatureName,
-//       notes: formData.notes,
-
-     
-//     };
-
-//     console.log("Final object gửi đi:", finalData);
-
-//     const txHash = await utils.startBulkProcess("diploma", [finalData]);
-
-//     if (txHash) {
-//       alert("Phát hành văn bằng thành công!\nTx Hash: " + txHash);
-//     }
-
-//   } catch (err) {
-//     console.error(err);
-//     alert("Có lỗi xảy ra: " + (err.reason || err.message));
-//   }
-// };
-
-
-// const handleDiploma = async () => {
-//   // 1. Kiểm tra đầu vào
-//   if (!dataList || dataList.length === 0) {
-//     alert("Không có dữ liệu để xử lý");
-//     return;
-//   }
-
-//   try {
-//     console.log(`Bắt đầu xử lý danh sách gồm ${dataList.length} mục...`);
-
-//     // 2. Lặp qua từng phần tử trong dataList
-//     for (const item of dataList) {
-//       // Gọi đến hàm xử lý đơn lẻ đã có của bạn
-//       // Chúng ta await để đảm bảo giao dịch này xong mới sang giao dịch kế tiếp
-//       await handleDiplomaSubmit(item);
-      
-//       console.log(`Đã xử lý xong cho: ${item.holderName}`);
-//     }
-
-//     // 3. Thông báo sau khi tất cả đã hoàn tất
-//     setCurrentStep(3); // Nếu bạn có dùng step này
-//     alert("Đã xử lý hoàn tất toàn bộ danh sách!");
-    
-//     setTimeout(() => {
-//       navigate("/dashboard");
-//     }, 1500);
-
-//   } catch (err) {
-//     // Nếu một cái bị lỗi, vòng lặp sẽ dừng lại ở đây
-//     console.error("Lỗi khi xử lý danh sách:", err);
-//     alert("Quá trình xử lý bị gián đoạn: " + (err.message || "Lỗi không xác định"));
-//   }
-// };
   const HandleCopy = async () =>{
 
   };

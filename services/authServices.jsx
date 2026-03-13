@@ -8,8 +8,8 @@ export const login = async (loginDto)  => {
 
 
 
-export const getInfor = async(id) =>{
-    const res = await api.get(`Account/infor/${id}`);
+export const getInfor = async(page,size) =>{
+    const res = await api.get(`Account/infor?page=${page}&size=${size}`);
     return res;
 } 
 
