@@ -17,3 +17,14 @@ export const getAmendId = async (id) => {
     const res = await api.get(`/Contract/amend/${id}`);
     return res;
 }
+
+
+
+export const issueAmendByUser = async (id, dto) => {
+   
+    const res= await api.post(`Contract/user/amend/issue`,{
+        originId : id,
+        dto: dto
+    });
+    return res;
+}

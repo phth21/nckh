@@ -9,12 +9,16 @@ const IssueTemplate = ({
   subTitle, 
   initialState, 
   fields, 
-  onSubmitApi, 
+  // Loại bỏ onSubmitApi ở đây
   type, 
-  showExcelButton = true // Mặc định là true, nếu không truyền sẽ hiện nút
+  showExcelButton = true,
+  isAdmin = true,
+  onAdminSubmit,
+  onUserSubmit,
+  isSubmitting 
 }) => {
-  const { formData, isSubmitting, handleChange, handleSubmit } =
-    useExcel(initialState, onSubmitApi);
+  // Pass null hoặc undefined vào useExcel vì ta sẽ tự handle logic submit qua callback
+  const { formData, handleChange } = useExcel(initialState);
 
   const [faculties, setFaculties] = useState([]);
   const navigate = useNavigate();
@@ -34,9 +38,22 @@ const IssueTemplate = ({
     fetchFaculties();
   }, []);
 
+  // Hàm xử lý khi nhấn submit form
+  const handleInternalSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Thực hiện gọi callback tùy theo quyền
+    if (isAdmin) {
+      if (onAdminSubmit) await onAdminSubmit(formData);
+    } else {
+      if (onUserSubmit) await onUserSubmit(formData);
+    }
+  };
+
   return (
     <div className="space-y-6 font-sans text-slate-600 bg-[#f8fafc] min-h-screen pb-10">
       
+      {/* Header Section */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-5">
           <div className="p-3 bg-blue-600 rounded-xl text-white shadow-lg">
@@ -52,15 +69,12 @@ const IssueTemplate = ({
           </div>
         </div>
 
-        {/* LOGIC HIỂN THỊ NÚT EXCEL DỰA TRÊN BIẾN showExcelButton */}
         {showExcelButton && (
           <button
             type="button"
             onClick={() => {
               navigate("/process", {
-                state: { 
-                  excelType: type
-                }
+                state: { excelType: type }
               });
             }}
             className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
@@ -72,12 +86,10 @@ const IssueTemplate = ({
       </div>
 
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSubmit(e);
-        }}
+        onSubmit={handleInternalSubmit}
         className="grid grid-cols-1 lg:grid-cols-3 gap-6"
       >
+        {/* Fields Section */}
         <div className="lg:col-span-2 space-y-6">
           {fields.map((group, idx) => (
             <div
@@ -100,12 +112,17 @@ const IssueTemplate = ({
                     </label>
 
                     {field.type === "select" ? (
-                      <select
-                        name={field.name}
-                        value={formData[field.name] || ""}
-                        onChange={handleChange}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all cursor-pointer"
-                      >
+                     <select
+                          name={field.name}
+                          value={formData[field.name] || ""}
+                          onChange={handleChange}
+                          disabled={field.disabled} // Kích hoạt tính năng khóa
+                          className={`w-full border rounded-xl py-2.5 px-4 text-sm outline-none transition-all cursor-pointer ${
+                            field.disabled 
+                              ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed shadow-inner" 
+                              : "bg-slate-50 border-slate-200 text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                          }`}
+                        >
                         <option value="">
                           {field.placeholder || "-- Chọn --"}
                         </option>
@@ -124,13 +141,18 @@ const IssueTemplate = ({
                       </select>
                     ) : (
                       <input
-                        type={field.type || "text"}
-                        name={field.name}
-                        value={formData[field.name] || ""}
-                        onChange={handleChange}
-                        placeholder={field.placeholder}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm text-slate-700 outline-none focus:bg-white focus:border-blue-400 focus:ring-4 focus:ring-blue-50 transition-all"
-                      />
+                          type={field.type || "text"}
+                          name={field.name}
+                          value={formData[field.name] || ""}
+                          onChange={handleChange}
+                          placeholder={field.placeholder}
+                          disabled={field.disabled} // Kích hoạt tính năng khóa
+                          className={`w-full border rounded-xl py-2.5 px-4 text-sm outline-none transition-all ${
+                            field.disabled 
+                              ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed shadow-inner" 
+                              : "bg-slate-50 border-slate-200 text-slate-700 focus:bg-white focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                          }`}
+                        />
                     )}
                   </div>
                 ))}
@@ -139,6 +161,7 @@ const IssueTemplate = ({
           ))}
         </div>
 
+        {/* Sidebar / Submit Section */}
         <div className="lg:col-span-1">
           <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm sticky top-6">
             <h3 className="text-blue-900 font-bold uppercase tracking-widest text-[10px] mb-6 flex items-center gap-2">
@@ -152,11 +175,15 @@ const IssueTemplate = ({
               className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-sm transition-all shadow-lg ${
                 isSubmitting
                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                  : "bg-blue-600 text-white hover:bg-blue-700"
+                  : isAdmin 
+                    ? "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200" 
+                    : "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-200"
               }`}
             >
               <Send size={18} />
-              {isSubmitting ? "Đang xử lý..." : "Gửi dữ liệu"}
+              {isSubmitting 
+                ? "Đang xử lý..." 
+                : (isAdmin ? "Gửi dữ liệu" : "Gửi yêu cầu")}
             </button>
           </div>
         </div>

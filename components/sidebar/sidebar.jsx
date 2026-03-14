@@ -56,9 +56,9 @@ const Sidebar = () => {
       group: "QUẢN LÝ",
       items: [
         { to: "/issue", icon: FilePlus, label: "Cấp văn bằng" },
-        { to: "/copy", icon: CheckCircle2, label: "Cấp bản sao" },
-        { to: "/revoke", icon: ShieldAlert, label: "Thu hồi" },
-        { to: "/amend", icon: FileEdit, label: "Chỉnh sửa" }
+        // { to: "/copy", icon: CheckCircle2, label: "Cấp bản sao" },
+        // { to: "/revoke", icon: ShieldAlert, label: "Thu hồi" },
+        // { to: "/amend", icon: FileEdit, label: "Chỉnh sửa" }
 
       ]
     },

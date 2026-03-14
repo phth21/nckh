@@ -2,9 +2,15 @@ import api from "../services/apiConnect";
 
 
 
-export const issueCopy = async (copyDto) => {
-    console.log(copyDto);
-    const res= await api.post(`Contract/copy/issue`,copyDto);
+export const issueCopyByUser = async (id, note) => {
+   
+    const res= await api.post(`Contract/user/copy/issue?diplomaId=${id}&notes=${note}`);
+    return res;
+}
+
+export const issueCopyByAdmin = async (id, idCreate, note) => {
+   
+    const res= await api.post(`Contract/admin/copy/issue?id=${id}&isCreate=${idCreate}&notes=${note}`);
     return res;
 }
 

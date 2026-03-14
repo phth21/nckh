@@ -4,6 +4,7 @@ import {
   ShieldCheck, ChevronLeft, ChevronRight, Mail, IdCard, Globe 
 } from 'lucide-react';
 import { getInfor } from "../../services/authServices";
+import { useNavigate } from 'react-router-dom';
 
 const Infor = () => {
   const [data, setData] = useState({
@@ -11,6 +12,7 @@ const Infor = () => {
     users: [],
     certificates: []
   });
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
   // --- LOGIC TÁCH BIỆT TRANG ---
@@ -119,21 +121,31 @@ const Infor = () => {
                 Danh sách Văn bằng
               </h3>
               
-              <div className="space-y-4 min-h-[200px]">
-                {data.diplomas?.map((dp, idx) => (
-                  <div key={idx} className="bg-slate-50/50 p-5 rounded-2xl border border-slate-100 flex justify-between items-center hover:bg-white hover:border-blue-200 transition-all group">
-                    <div>
-                      <p className="text-[10px] font-bold text-blue-500 uppercase mb-1">Số hiệu: {dp.serial}</p>
-                      <h4 className="font-bold text-slate-800 uppercase group-hover:text-blue-700 transition-colors">{dp.major}</h4>
-                      <div className="flex gap-4 mt-1 text-xs text-slate-500">
-                        <span className="flex items-center gap-1 font-bold"><Award size={14} className="text-orange-500"/> {dp.rank}</span>
-                        <span className="flex items-center gap-1"><Calendar size={14}/> Khóa {dp.year}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {data.diplomas?.length === 0 && <p className="text-sm italic text-slate-400 py-4 text-center">Chưa có dữ liệu văn bằng.</p>}
-              </div>
+           
+<div className="space-y-4 min-h-[200px]">
+      {data.diplomas?.map((dp, idx) => (
+        <div 
+          key={idx} 
+          // Thêm sự kiện onClick và cursor-pointer
+          onClick={() => navigate(`/show?id=${dp.id}`)} 
+          className="bg-slate-50/50 p-5 rounded-2xl border border-slate-100 flex justify-between items-center hover:bg-white hover:border-blue-200 transition-all group cursor-pointer"
+        >
+          <div>
+            <p className="text-[10px] font-bold text-blue-500 uppercase mb-1">Số hiệu: {dp.serial}</p>
+            <h4 className="font-bold text-slate-800 uppercase group-hover:text-blue-700 transition-colors">{dp.major}</h4>
+            <div className="flex gap-4 mt-1 text-xs text-slate-500">
+              <span className="flex items-center gap-1 font-bold"><Award size={14} className="text-orange-500"/> {dp.rank}</span>
+              <span className="flex items-center gap-1"><Calendar size={14}/> Khóa {dp.year}</span>
+            </div>
+          </div>
+          {/* Thêm icon mũi tên nhỏ để người dùng biết là bấm vào được */}
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+             <ChevronRight size={20} className="text-blue-500" />
+          </div>
+        </div>
+      ))}
+      {data.diplomas?.length === 0 && <p className="text-sm italic text-slate-400 py-4 text-center">Chưa có dữ liệu văn bằng.</p>}
+    </div>
 
               <PaginationControls 
                 label="Văn bằng trang"

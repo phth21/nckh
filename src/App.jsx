@@ -17,9 +17,8 @@ import AddNoti from "../page/Settings/AddNoti";
 import UserManager from "../page/Settings/UserManager";
 import Guest from "../page/Guest/guest";
 import Login from "../page/Login/login";
-import DiplomaSafeFinal from "../page/Diploma/demo";
 import IssueAmend from "../page/Revoke/Amend";
-import CertificateShowcase from "../page/Diploma/Show";
+import CertificatePreview from "../page/Diploma/Show";
 import Request from "../page/Request/request";
 import Submitted from "../page/Request/submitted";
 const ROLES = {
@@ -87,7 +86,7 @@ function App() {
           path="/show"
           element={
             <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
-              <Layout><CertificateShowcase /></Layout>
+              <Layout><CertificatePreview /></Layout>
             </ProtectedRoute>
           }
         />
@@ -95,7 +94,7 @@ function App() {
         <Route
           path="/copy"
           element={
-            <ProtectedRoute roles={[ROLES.ADMIN]}>
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
               <Layout><IssueCopy /></Layout>
             </ProtectedRoute>
           }
@@ -167,7 +166,7 @@ function App() {
          <Route
           path="/amend"
           element={
-            <ProtectedRoute roles={[ROLES.ADMIN]}>
+            <ProtectedRoute roles={[ROLES.STUDENT, ROLES.ADMIN]}>
               <Layout><IssueAmend /></Layout>
             </ProtectedRoute>
           }

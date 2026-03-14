@@ -5,7 +5,8 @@ import * as certi from "../../services/certificateServices";
 
 const Request = () => {
   const [account] = useState(null);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isAdmin = localStorage.getItem("role") === "Admin";
   const initialState = {
     name: "", 
     score: "", 
@@ -70,7 +71,10 @@ const Request = () => {
   };
 
  const handleDiplomaSubmit = async (formData) => {
+   setIsSubmitting(true);
     try {
+
+      alert("jztr");
       const queryParams = {
        FromDate: formData.fromDate ? new Date(formData.fromDate).getTime() : null,
 ToDate: formData.toDate ? new Date(formData.toDate).getTime() : null,
@@ -122,6 +126,12 @@ ToDate: formData.toDate ? new Date(formData.toDate).getTime() : null,
         onSubmitApi={handleDiplomaSubmit}
         type="0"
         showExcelButton={false}
+        isAdmin={isAdmin} 
+      
+      // Truyền các hàm callback tương ứng
+        onAdminSubmit={null}
+        onUserSubmit={handleDiplomaSubmit}
+        isSubmitting={isSubmitting}
       />
     </div>
   );

@@ -1,9 +1,32 @@
 import React, { useState, useEffect, useCallback } from "react";
 import DynamicTable from "../../components/dynamicTable";
-import { getAll } from "../../services/reuqestServices"; 
-import {update} from "../../services/certificateServices";
-import { Filter, Search, Trash2, Clock, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { getAll, getRequestInfor } from "../../services/reuqestServices"; 
+import { Filter, Search, Trash2, Clock, CheckCircle2, XCircle, AlertCircle, Eye, X, ShieldAlert } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
+import { format } from 'date-fns';
+
+const RequestType = {
+  0: "Bổ sung chứng chỉ",
+  1: "Yêu cầu chỉnh sửa",
+  2: "Yêu cầu bản sao"
+};
+
+const FIELD_LABELS = {
+  id: "Mã định danh",
+  createAt: "Ngày tạo",
+  status: "Trạng thái",
+  type: "Loại yêu cầu",
+  notes: "Ghi chú/Lý do",
+  fullName: "Họ và tên",
+  diplomaName: "Tên văn bằng",
+  major: "Ngành đào tạo",
+  graduationYear: "Năm tốt nghiệp",
+  identityNumber: "CCCD/CMND",
+  name: "Tên chứng chỉ",
+  score: "Kết quả/Điểm số",
+  fromDate: "Ngày hiệu lực",
+  toDate: "Ngày hết hạn"
+};
 
 const Submitted = () => {
   const [searchParams] = useSearchParams();
@@ -11,12 +34,21 @@ const Submitted = () => {
 
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
-  const [size] = useState(5); // Tăng size lên 10 theo mẫu JSON của bạn
+  const [size] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [data, setData] = useState([]);
-  const [selectedYear, setSelectedYear] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("all");
+  const [selectedType, setSelectedType] = useState("all");
 
-  // --- LOGIC MAPPING STATUS ---
+  // Modal State
+  const [showModal, setShowModal] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [detailData, setDetailData] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const formatDate = (timestamp) => {
+  return format(new Date(timestamp * 1000), 'dd-MM-yyyy');
+};
   const getStatusStyle = (status) => {
     const map = {
       0: { label: "Đã gửi", color: "bg-blue-50 text-blue-600 border-blue-100", icon: <Clock size={12}/> },
@@ -28,20 +60,17 @@ const Submitted = () => {
     return map[status] || { label: "N/A", color: "bg-gray-50", icon: null };
   };
 
-  // --- HELPER ĐỊNH DẠNG NGÀY THÁNG (LONG -> DATE) ---
   const formatLongDate = (timestamp) => {
-    if (!timestamp) return "N/A";
-    // Nếu là giây (10 chữ số), nhân 1000 để sang miligiây
-    const date = timestamp.toString().length === 10 ? new Date(timestamp * 1000) : new Date(timestamp);
+    if (!timestamp) return "---";
+    const date = new Date(timestamp);
     return date.toLocaleDateString('vi-VN');
   };
 
-  // --- LOGIC CALL API ---
   const loadSRequest = useCallback(async (pageIndex, pageSize) => {
     setLoading(true);
     try {
       const res = await getAll(pageIndex, pageSize);
-      const apiRes = res?.data;
+      const apiRes = res?.data || res;
       if (apiRes?.items) {
         setData(apiRes.items);
         setTotalPages(apiRes.pageTotal || 1);
@@ -58,51 +87,31 @@ const Submitted = () => {
     loadSRequest(page, size);
   }, [id, loadSRequest, size, page]);
 
-  const handlePageChange = (newPage) => {
-    setPage(newPage);
-  };
-
-  const handleCancelRequest = async (dto, file) => {
-    if (window.confirm("Bạn có chắc chắn muốn hủy yêu cầu này?")) {
-     
-
-      const res = await update(dto, file);
-      console.log(res);
-      // Gọi API hủy ở đây...
-
+  // Mở modal và lấy chi tiết từ API
+  const handleViewDetails = async (row) => {
+    setSelectedRequest(row);
+    setShowModal(true);
+    setLoadingDetail(true);
+    try {
+      const res = await getRequestInfor(row.id);
+      setDetailData(res?.data || res);
+    } catch (err) {
+      console.error("Lỗi lấy chi tiết:", err);
+      setDetailData(null);
+    } finally {
+      setLoadingDetail(false);
     }
   };
 
-  // --- ĐỊNH NGHĨA CỘT ---
   const columns = [
     {
       header: "Thông tin chứng chỉ",
       render: (row) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-800 uppercase text-[13px]">
-            {row.certificate?.name || "N/A"}
+          <span className="font-black text-slate-800 uppercase text-[11px]">
+            {RequestType[row.type] || "Không xác định"}
           </span>
           
-        </div>
-      ),
-    },
-    {
-      header: "Kết quả",
-      render: (row) => (
-        <div className="flex flex-col">
-          <span className="text-xs font-bold text-blue-600">
-            Điểm: {row.certificate?.score || "0"}
-          </span>
-         
-        </div>
-      ),
-    },
-    {
-      header: "Thời hạn",
-      render: (row) => (
-        <div className="text-[11px] font-medium text-slate-600 flex flex-col">
-          <span>Từ: {formatLongDate(row.certificate?.fromDate)}</span>
-          <span>Đến: {formatLongDate(row.certificate?.toDate)}</span>
         </div>
       ),
     },
@@ -110,7 +119,7 @@ const Submitted = () => {
       header: "Ngày yêu cầu",
       render: (row) => (
         <span className="text-xs font-semibold text-slate-500">
-          {formatLongDate(row.createAt)}
+          {formatDate(row.createAt)}
         </span>
       ),
     },
@@ -120,8 +129,7 @@ const Submitted = () => {
         const status = getStatusStyle(row.status);
         return (
           <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border w-fit font-bold text-[10px] uppercase ${status.color}`}>
-            {status.icon}
-            {status.label}
+            {status.icon} {status.label}
           </div>
         );
       },
@@ -130,73 +138,130 @@ const Submitted = () => {
       header: "Thao tác",
       render: (row) => (
         <div className="flex items-center gap-2">
-          {/* Chỉ hiện nút hủy nếu trạng thái là Submitted (0) hoặc Processing (1) */}
+          <button 
+            onClick={() => handleViewDetails(row)}
+            className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+          >
+            <Eye size={16} />
+          </button>
           {(row.status === 0 || row.status === 1) && (
-            <button 
-              // onClick={(e) => { e.stopPropagation(); handleCancelRequest(dto, file); }}
-              className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors tooltip"
-              title="Hủy yêu cầu"
-            >
+            <button className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
               <Trash2 size={16} />
             </button>
           )}
-          
         </div>
       ),
     },
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[600px]">
-      {/* Header (Giữ nguyên style của bạn) */}
-      <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white">
-        <div>
-          <h3 className="text-lg font-black text-blue-900 uppercase tracking-tight">Danh sách yêu cầu</h3>
-          <p className="text-xs text-slate-400 font-medium mt-1">Theo dõi trạng thái cấp phát chứng chỉ</p>
+    <div className="p-4 md:p-8 space-y-6 font-sans text-slate-600 bg-[#f8fafc] min-h-screen pb-10">
+      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest px-2">
+        <Clock size={14} />
+        <span>Lịch sử gửi yêu cầu</span>
+      </div>
+
+      <div className="bg-white rounded-[32px] border border-slate-200 shadow-sm overflow-hidden min-h-[500px]">
+        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white">
+          <h3 className="text-lg font-black text-blue-900 uppercase tracking-tight">Hồ sơ đã nộp</h3>
+
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <Filter size={14} className="text-slate-400" />
+              <select className="bg-transparent text-[11px] font-bold text-slate-600 outline-none cursor-pointer">
+                <option value="all">Tất cả loại</option>
+                <option value="0">Cấp mới</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            <Filter size={14} className="text-slate-400" />
-            <select 
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="0">Đã gửi</option>
-              <option value="2">Đã duyệt</option>
-            </select>
-          </div>
+        <div className="p-6 relative">
+          {loading && (
+            <div className="absolute inset-0 bg-white/70 flex items-center justify-center z-10 backdrop-blur-[1px]">
+              <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
 
-          <div className="relative flex-1 md:flex-none">
-            <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Tìm tên chứng chỉ..."
-              className="w-full md:w-48 bg-slate-50 border border-slate-200 text-xs rounded-xl py-2 pl-10 pr-4 outline-none focus:bg-white focus:border-blue-400 transition-all"
-            />
-          </div>
+          <DynamicTable
+            columns={columns}
+            data={data}
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={(p) => setPage(p)}
+          />
         </div>
       </div>
 
-      {/* Table Area */}
-      <div className="p-6 pt-4 relative">
-        {loading && (
-          <div className="absolute inset-0 bg-white/70 flex items-center justify-center z-50 backdrop-blur-[1px]">
-            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
+      {/* MODAL CHI TIẾT */}
+      {showModal && selectedRequest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all">
+          <div className="bg-white rounded-[32px] shadow-2xl w-[95%] max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-300">
+            
+            <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 flex-shrink-0">
+              <div>
+                <h4 className="font-black text-blue-900 uppercase text-[13px] tracking-tight">Chi tiết yêu cầu</h4>
+                <p className="text-[10px] text-slate-400 font-mono mt-0.5">ID: {selectedRequest.id?.split('-')[0]}</p>
+              </div>
+              <button 
+                onClick={() => { setShowModal(false); setDetailData(null); }} 
+                className="p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            
+            <div className="p-5 overflow-y-auto custom-scrollbar flex-1 bg-white">
+              {loadingDetail ? (
+                <div className="py-16 text-center space-y-4">
+                  <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Đang tải dữ liệu...</p>
+                </div>
+              ) : detailData ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                  {Object.entries(detailData).map(([key, value]) => {
+                    if (typeof value === 'object' && value !== null) return null;
+                    console.log(detailData);
+                    const label = FIELD_LABELS[key] || key;
+                    const isLongText = key === 'notes' || (value && value.toString().length > 40);
 
-        <DynamicTable
-          columns={columns}
-          data={data}
-          currentPage={page}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onRowClickPath={(row) => `/infor?id=${row.id}`}
-        />
-      </div>
+                    return (
+                      <div key={key} className={isLongText ? "col-span-1 sm:col-span-2" : "col-span-1"}>
+                        <label className="block text-[9px] font-black text-slate-400 uppercase mb-1 ml-1 tracking-wider">
+                          {label}
+                        </label>
+                        {isLongText ? (
+                          <div className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-[11px] text-slate-700 font-medium leading-relaxed min-h-[60px]">
+                            {value || "---"}
+                          </div>
+                        ) : (
+                          <div className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-[11px] text-slate-700 font-bold overflow-hidden text-ellipsis whitespace-nowrap">
+                            {key.toLowerCase().includes('date') || key === 'createAt' ? formatLongDate(value) : (value || "---")}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-8 text-center bg-rose-50 rounded-2xl border border-rose-100">
+                  <ShieldAlert className="mx-auto text-rose-500 mb-2" size={24} />
+                  <p className="text-rose-600 text-[10px] font-bold">Không tìm thấy thông tin chi tiết.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-5 bg-slate-50/80 border-t border-slate-100 flex-shrink-0">
+              <button 
+                onClick={() => { setShowModal(false); setDetailData(null); }}
+                className="w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest bg-white border border-slate-200 text-slate-500 hover:bg-slate-100 transition-all active:scale-95 shadow-sm"
+              >
+                Đóng lại
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

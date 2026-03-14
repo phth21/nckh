@@ -1,5 +1,4 @@
 import api from "../services/apiConnect"; 
-import bigIntReplacer from '../components/utils/utils'
 
 export const calldata = async (diplomaDto) =>{
     const res = await api.post(`/diploma/calldata`, diplomaDto); 
@@ -16,8 +15,27 @@ export const getDiplomas = async (page,size,search,filter,sort) => {
 }
 
 
-export const getDiplomaId = async (id) => {
-    const res = await api.get(`/Contract/diploma/${id}`);
+export const showDiploma = async (id) => {
+   try {
+        const response = await api.post(`/Contract/pdf?id=${id}`, {}, { 
+            responseType: 'blob', // BẮT BUỘC: Để nhận dữ liệu nhị phân
+            headers: {
+                'Accept': 'application/pdf'
+            }
+        });
+        return response.data; // Trả về đối tượng Blob
+    } catch (error) {
+        console.error("Service Error:", error);
+        throw error;
+    }
+}
+
+
+
+
+export const getById = async (id) =>{
+    const res = await api.get(`Contract/diploma/${id}`);
     return res;
+
 }
 
