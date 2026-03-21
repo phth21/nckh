@@ -15,7 +15,7 @@ const IssueTemplate = ({
   isAdmin = true,
   onAdminSubmit,
   onUserSubmit,
-  isSubmitting 
+  isSubmitting,
 }) => {
   // Pass null hoặc undefined vào useExcel vì ta sẽ tự handle logic submit qua callback
   const { formData, handleChange } = useExcel(initialState);

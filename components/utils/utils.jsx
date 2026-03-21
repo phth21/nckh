@@ -2,6 +2,7 @@
 import { ethers } from "ethers";
 import axios from 'axios';
 import React from "react";
+import abi from "../abi.json";
 export const SAFE_ABI = [
   "function nonce() view returns (uint256)",
   "function domainSeparator() view returns (bytes32)", // Thêm để debug domain separator
@@ -140,7 +141,7 @@ const { data: bulk } = await axios.post(apiUrl, {
     // console.log(id);
 
     const typedData = {
-      domain: {
+       domain: {
         chainId,
         verifyingContract: import.meta.env.VITE_SAFE_ADDRESS
       },
@@ -167,14 +168,15 @@ const { data: bulk } = await axios.post(apiUrl, {
         to: import.meta.env.VITE_MULTI_SEND_ADDRESS,
         value: 0n,
         data: calldata,
-        operation: 1,
+        operation: 0,
         safeTxGas: 0n,
         baseGas: 0n,
         gasPrice: 0n,
         gasToken: ethers.ZeroAddress,
         refundReceiver: ethers.ZeroAddress,
-        nonce: Number(currentNonce)
+        nonce: BigInt(currentNonce)
       }
+    
     };
 
     const signature = await signer.signTypedData(
@@ -244,4 +246,167 @@ const { data: bulk } = await axios.post(apiUrl, {
 }
 
 
+export async function sign(type, dataList){
+  const chainId = "11155111";
+  if (dataList.length === 0) return;
 
+  console.log(import.meta.env.VITE_SAFE_ADDRESS)
+  try {
+
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const user = await signer.getAddress();
+    
+    const safe = new ethers.Contract(
+      import.meta.env.VITE_SAFE_ADDRESS,
+      SAFE_ABI,
+      signer
+    );
+
+    const currentNonce = await safe.nonce();
+
+    let apiUrl = `${import.meta.env.VITE_BASE_URL}Contract/calldata`;
+
+   
+    console.log(apiUrl);
+    console.log(JSON.stringify({
+      dataType: type,
+      data:dataList
+    }));
+    
+    try {
+const { data: bulk } = await axios.post(apiUrl, [
+  {
+    dataType: type,
+    data: dataList
+  }
+]);
+
+    
+
+   
+    // const { calldata,diplomaId } = bulk;
+    console.log(bulk);
+    const txId = bulk.txId
+    const calldata = bulk.calldata;
+    const root = bulk.root;
+    console.log(bulk.calldata);
+    console.log(root);
+    console.log(bulk.txId);
+    // const id = diplomaid.map(item => item.modelId).join(',');
+   
+    // console.log(id);
+
+        const typedData = {
+       domain: {
+        chainId,
+        verifyingContract: import.meta.env.VITE_SAFE_ADDRESS
+      },
+      types: {
+        EIP712Domain: [
+          { name: "chainId", type: "uint256" },
+          { name: "verifyingContract", type: "address" }
+        ],
+        SafeTx: [
+          { name: "to", type: "address" },
+          { name: "value", type: "uint256" },
+          { name: "data", type: "bytes" },
+          { name: "operation", type: "uint8" },
+          { name: "safeTxGas", type: "uint256" },
+          { name: "baseGas", type: "uint256" },
+          { name: "gasPrice", type: "uint256" },
+          { name: "gasToken", type: "address" },
+          { name: "refundReceiver", type: "address" },
+          { name: "nonce", type: "uint256" }
+        ]
+      },
+      primaryType: "SafeTx",
+      message: {
+        to: import.meta.env.VITE_CONTRACT_ADDRESS,
+        value: 0n,
+        data: calldata,
+        operation: 0,
+        safeTxGas: 0n,
+        baseGas: 0n,
+        gasPrice: 0n,
+        gasToken: ethers.ZeroAddress,
+        refundReceiver: ethers.ZeroAddress,
+        nonce: BigInt(currentNonce)
+      }
+    
+    };
+    alert("ua sao khong ky vay");
+
+
+    const signature = await signer.signTypedData(
+        typedData.domain, 
+        { SafeTx: typedData.types.SafeTx }, 
+        typedData.message
+      );
+
+      console.log(signature);
+
+    console.log(`${import.meta.env.VITE_BASE_URL}Contract/sign`);
+    const { data: sigRes } = await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/sign`, {
+      TxId: txId,
+      type: SIGNATURE_TYPE.SAFETX,
+      signatureHex: signature,
+      expectedSigner: user,
+      typedDataJson: JSON.stringify(typedData, bigIntReplacer)
+    });
+    
+
+    const combinedSigs = combineSignatures(sigRes.signatures);
+    console.log(import.meta.env.VITE_CONTRACT_ADDRESS);
+
+
+    const execTx = await safe.execTransaction(
+          import.meta.env.VITE_CONTRACT_ADDRESS, 0n, calldata, 0, 0n, 0n, 0n,
+          ethers.ZeroAddress, ethers.ZeroAddress, combinedSigs
+        );
+    const iface = new ethers.Interface(abi);    
+    const receipt = await execTx.wait();
+       if (receipt.status === 1) {
+
+        const diplomaIssuedTopic = iface.getEvent("DiplomaIssued").topicHash;
+
+        const log = receipt.logs.find(l => l.topics[0] === diplomaIssuedTopic);
+
+        if (log) {
+          const parsed = iface.parseLog(log);
+          const diplomaId = parsed.args.diplomaId;
+
+          console.log("Diploma ID:", diplomaId.toString());
+}
+           
+          alert ("ky thanh cong");
+            // await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/database?`,diplomaId);
+            
+        } else {
+           alert("Revert")
+        }
+
+
+    return execTx.hash;
+    }
+    catch (err) {
+          // const validationErrors = err.response?.data?.errors;
+          // let errorMessage = "";
+
+          // if (validationErrors) {
+          //   const allErrors = Object.values(validationErrors).flat();
+            
+          //   errorMessage = allErrors.join("\n");
+          // } else {
+          //   errorMessage = err.response?.data?.title || "Đã có lỗi xảy ra!";
+          // }
+
+          alert(err);
+          console.log(err);
+}
+
+  }
+  catch (e){
+    console.log(e);
+  }
+}

@@ -80,6 +80,7 @@ const IssueDiploma = () => {
   try {
     let currentAcc = account;
 
+    alert("ky");
     if (!currentAcc) {
       currentAcc = await connectWallet();
       if (!currentAcc) return;
@@ -120,7 +121,7 @@ const IssueDiploma = () => {
 
     console.log("Final object gửi đi:", finalData);
 
-    const txHash = await utils.startBulkProcess("diploma", [finalData]);
+    const txHash = await utils.sign("diploma", finalData);
 
     if (txHash) {
       alert("Phát hành văn bằng thành công!\nTx Hash: " + txHash);
@@ -141,13 +142,20 @@ const IssueDiploma = () => {
       )}
 
       <IssueTemplate 
-        title="Quản lý Sổ gốc & Cấp văn bằng"
+       
+
+
+  title="Quằng"
         subTitle="Dữ liệu sẽ được ký xác thực bởi ví MetaMask của bạn"
         initialState={initialState}
         fields={fieldsConfig}
-        onSubmitApi={handleDiplomaSubmit}
-        // processType="diploma",
-        type="0"
+  // Loại bỏ onSubmitApi ở đây
+  type="0"
+  showExcelButton = {true}
+  isAdmin = {true}
+  onAdminSubmit = {handleDiplomaSubmit}
+  onUserSubmit = {null}
+   
       />
     </div>
   );
