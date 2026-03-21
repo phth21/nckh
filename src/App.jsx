@@ -1,6 +1,6 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-
+import Register from "../page/Login/register";
 import StudentForm from "../page/Majors/StudentForm"
 import Layout from "../components/layout/layout";
 import Dashboard from "../page/Dashboard/dashboard";
@@ -216,6 +216,7 @@ function App() {
         <Route path="/guest" element={<Guest />} />
         {/* <Route path="/demo" element={<DiplomaSafeFinal />} /> */}
         <Route path="/login" element={<Login />} />
+         <Route path="/register" element={<Register />} />
         <Route path="/" element={<Guest />} />
 
         {/* 404 */}

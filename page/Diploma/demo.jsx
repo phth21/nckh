@@ -1,286 +1,289 @@
-import React, { useState } from "react";
-import { ethers } from "ethers";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { usePrivy, useLoginWithEmail } from '@privy-io/react-auth';
+import { Mail, Lock, ShieldCheck, ChevronLeft, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
-/* ================= CONFIGURATION ================= */
-const BASE_URL = "http://localhost:5056/api/Contract";
-const SAFE_ADDRESS = "0x383816308FaFE98EBe527752583662161E1A324C";
-const DIPLOMA_CONTRACT = "0x4973036EC499bDa5710e471CbA492Ad212DFd1C1";
+// ALCHEMY & VIEM IMPORTS
+import { createModularAccountAlchemyClient } from "@alchemy/aa-alchemy";
+import { polygonAmoy } from "viem/chains"; // Thay bằng chain bạn sử dụng
+import { WalletClientSigner } from "@alchemy/aa-core";
+import { createWalletClient, custom } from "viem";
 
-const SAFE_ABI = [
-  "function nonce() view returns (uint256)",
-  "function isOwner(address) view returns (bool)",
-  "function getOwners() view returns (address[])",
-  "function getTransactionHash(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,uint256) view returns (bytes32)",
-  "function execTransaction(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,bytes signatures) returns (bool)"
-];
+const RegisterPage = () => {
+  const navigate = useNavigate();
+  const { authenticated, user } = usePrivy();
+  const { sendCode, loginWithCode } = useLoginWithEmail();
 
-const DIPLOMA_DEBUG_ABI = [
-  "function owner() view returns (address)",
-  "function replaceDiploma(string _oldId, string _adjustmentContent, (\
-string holderName,\
-string citizenId,\
-string birthDate,\
-string birthPlace,\
-string gender,\
-string ethnicity,\
-string nationality,\
-string major,\
-uint256 graduationYear,\
-string graduationRank,\
-string serialNumber,\
-string Id,\
-string recipientSignatureName,\
-string notes,\
-bytes32 documentHash,\
-string arweaveId,\
-uint256 issueTimestamp,\
-bool isValid,\
-uint256 amendmentCount\
-) _newInfo)"
-];
+  // States cho Form
+  const [emailInput, setEmailInput] = useState("");
+  const [otpInput, setOtpInput] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  
+  // States cho UI luồng đăng ký
+  const [step, setStep] = useState("ENTER_EMAIL"); 
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
+  // Tự động chuyển sang bước đặt mật khẩu khi Privy xác thực email thành công
+  useEffect(() => {
+    if (authenticated && user) {
+      setStep("SET_PASSWORD");
+    }
+  }, [authenticated, user]);
 
+  // --- BƯỚC 1: GỬI MÃ OTP ---
+  const handleSendCode = async (e) => {
+    if (e) e.preventDefault();
+    const email = emailInput.trim().toLowerCase();
 
-/* ================= UTILS ================= */
-const bigIntReplacer = (key, value) => (typeof value === "bigint" ? value.toString() : value);
+    if (!email.endsWith('.edu') && !email.endsWith('.edu.vn')) {
+      setErrorMessage("Vui lòng sử dụng Email sinh viên (.edu.vn)");
+      return;
+    }
 
-function normalizeBytes32(hash) {
-  if (!hash) return ethers.ZeroHash;
-  let clean = hash.startsWith("0x") ? hash.slice(2) : hash;
-  return "0x" + clean.padStart(64, "0");
-}
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      // Truyền object để tránh lỗi "Email required"
+      await sendCode({ email: email }); 
+      setStep("ENTER_OTP");
+    } catch (err) {
+      console.error(err);
+      setErrorMessage("Không thể gửi mã. Vui lòng kiểm tra lại email.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-export default function DiplomaSafeFinal() {
-  const [account, setAccount] = useState("");
-  const [status, setStatus] = useState("Idle");
-  const [busy, setBusy] = useState(false);
+  // --- BƯỚC 2: XÁC THỰC OTP ---
+  const handleVerifyOtp = async () => {
+    if (otpInput.length !== 6) return;
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      await loginWithCode({ 
+        email: emailInput.trim().toLowerCase(), 
+        code: otpInput 
+      });
+      // Khi thành công, useEffect phía trên sẽ tự nhảy sang bước SET_PASSWORD
+    } catch (err) {
+      setErrorMessage("Mã xác thực không chính xác hoặc đã hết hạn.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  async function connect() {
-    const provider = new ethers.BrowserProvider(window.ethereum);
-    const [acc] = await provider.send("eth_requestAccounts", []);
-    setAccount(acc);
-  }
+  // --- BƯỚC 3: TẠO SMART ACCOUNT (AA) ---
+  const handleCreateSmartWallet = async () => {
+    if (password.length < 8) {
+      setErrorMessage("Mật khẩu ví phải có ít nhất 8 ký tự.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMessage("Mật khẩu xác nhận không khớp.");
+      return;
+    }
 
-  function buildSafeTxTypedData(calldata, safeNonce, chainId) {
-    return {
-      domain: {
+    setIsLoading(true);
+    setErrorMessage("");
+
+    try {
+      // 1. Lấy EOA Provider từ Privy
+      const privyProvider = await user.getEthereumProvider();
       
-        chainId,
-        verifyingContract: SAFE_ADDRESS
-      },
-      types: {
-        EIP712Domain: [
-         
-          { name: "chainId", type: "uint256" },
-          { name: "verifyingContract", type: "address" }
-        ],
-        SafeTx: [
-          { name: "to", type: "address" },
-          { name: "value", type: "uint256" },
-          { name: "data", type: "bytes" },
-          { name: "operation", type: "uint8" },
-          { name: "safeTxGas", type: "uint256" },
-          { name: "baseGas", type: "uint256" },
-          { name: "gasPrice", type: "uint256" },
-          { name: "gasToken", type: "address" },
-          { name: "refundReceiver", type: "address" },
-          { name: "nonce", type: "uint256" }
-        ]
-      },
-      primaryType: "SafeTx",
-      message: {
-        to: DIPLOMA_CONTRACT,
-        value: 0n,
-        data: calldata,
-        operation: 0,
-        safeTxGas: 0n,
-        baseGas: 0n,
-        gasPrice: 0n,
-        gasToken: ethers.ZeroAddress,
-        refundReceiver: ethers.ZeroAddress,
-        nonce: BigInt(safeNonce)
-      }
-    };
-  }
+      // 2. Thiết lập Signer qua Viem
+      const walletClient = createWalletClient({
+        chain: polygonAmoy, 
+        transport: custom(privyProvider),
+      });
+      const signer = new WalletClientSigner(walletClient, "privy");
 
-  async function startProcess() {
-    if (busy) return;
-    setBusy(true);
-    setStatus("🚀 Starting...");
-
-    // try
-     {
-      const provider = new ethers.BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
-      const network = await provider.getNetwork();
-      const chainId = Number(network.chainId);
-
-      // --- BƯỚC 1: KIỂM TRA QUYỀN CHỦ SỞ HỮU ---
-      const dipContract = new ethers.Contract(DIPLOMA_CONTRACT, DIPLOMA_DEBUG_ABI, provider);
-      const currentOwnerSC = await dipContract.owner();
-      
-      console.group("🛡️ PERMISSION DIAGNOSTICS");
-      console.log("Safe Address:", SAFE_ADDRESS);
-      console.log("Contract Owner:", currentOwnerSC);
-      if (currentOwnerSC.toLowerCase() !== SAFE_ADDRESS.toLowerCase()) {
-         console.warn("Lưu ý: Safe chưa phải owner của Diploma Contract.");
-      }
-      console.groupEnd();
-
-      // --- BƯỚC 2: LẤY CALLDATA TỪ API (GIỮ NGUYÊN DTO CŨ) ---
-      const safeContract = new ethers.Contract(SAFE_ADDRESS, SAFE_ABI, signer);
-      const safeNonce = await safeContract.nonce();
-
-      const diplomaDto = {
-        oldId: "468bbda4-c9b5-458f-9fe4-a4d8e1e0328e",
-       
-        content: "Cập nhật dữ liệu qua Safe Multisig",
-        newInfo: { 
-          serialNumber: "DIP-" + Date.now().toString(),
-          holderName: "Pham Van C",
-          citizenId: Date.now().toString(),
-          birthDate: "2000-03-01",
-          birthPlace: "Hanoi",
-          gender: "Male",
-          ethnicity: "Kinh",
-          nationality: "Vietnam",
-          major: "Blockchain",
-          graduationYear: 2025,
-          graduationRank: "Excellent",
-          Id: "none",
-          recipientSignatureName: "Pham Van C",
-          notes: "Good student",
-          documentHash: normalizeBytes32("3f8b2c4e9d1a7f6c5b0e2a4d9c7f8e1b6a3c5d9e2f4a8b7c6d1e0f9a2b4c8f"),
-          issueTimestamp : 12121212,
-          isValid : true,
-          arweaveId: "arweave-xyz",
-          amendmentCount: 0
-        }
-      };
-
-      setStatus("📦 Fetching Calldata...");
-      const { data: cRes } = await axios.post(`${BASE_URL}/revoke/calldata`, diplomaDto);
-      console.log(cRes);
-      const { calldata, txId } = cRes;
-
-      if (!calldata || calldata === "0x") {
-  throw new Error("❌ Backend returned EMPTY calldata. DTO / ABI mismatch.");
-}
-
-
-      // --- BƯỚC 4: KIỂM TRA HASH VÀ KÝ (EIP-712) ---
-      const typedData = buildSafeTxTypedData(calldata, safeNonce, chainId);
-      const chainHash = await safeContract.getTransactionHash(
-        DIPLOMA_CONTRACT, 0, calldata, 0, 0, 0, 0,
-        ethers.ZeroAddress, ethers.ZeroAddress, safeNonce
-      );
-      const feHash = ethers.TypedDataEncoder.hash(typedData.domain, { SafeTx: typedData.types.SafeTx }, typedData.message);
-      
-      console.log("Hash Match:", feHash === chainHash);
-
-      setStatus("✍️ Signing...");
-      const signature = await signer.signTypedData(typedData.domain, { SafeTx: typedData.types.SafeTx }, typedData.message);
-
-      // --- BƯỚC 3: STATIC CALL (KIỂM TRA LỖI REVERT TRƯỚC KHI KÝ) ---
-      setStatus("🔍 Simulating Transaction...");
-//       try {
-//           console.log(calldata);
-//           console.log(diplomaDto.newInfo.documentHash);
-//              console.log(diplomaDto.newInfo.documentHash.length);
-//              console.log("Length:", diplomaDto.newInfo.documentHash.length);
-// console.log("Is hex string:", ethers.isHexString(diplomaDto.newInfo.documentHash));
-// console.log("Is bytes32:", ethers.isHexString(diplomaDto.newInfo.documentHash, 32));
-// console.log("Raw value:", JSON.stringify(diplomaDto.newInfo.documentHash));
-// console.log("CALLEDATA RAW:", calldata);
-// console.log("CALLEDATA LENGTH:", calldata?.length);
-
-//           console.log(diplomaDto);
-//           const dipInterface = new ethers.Interface(DIPLOMA_DEBUG_ABI);
-//           // Decode calldata để lấy các tham số truyền vào
-//           const decoded = dipInterface.decodeFunctionData("replaceDiploma", calldata);
-          
-//           // Giả lập cuộc gọi từ Safe Address
-//           await dipContract.replaceDiploma.staticCall(
-//               decoded[0], decoded[1], decoded[2],
-//               { from: SAFE_ADDRESS }
-//           );
-//           console.log("✅ Simulation Successful: Logic is valid.");
-//       } catch (simError) {
-//           console.group("🛑 STATIC CALL FAILED (REVERT REASON)");
-//           console.error("Reason:", simError.reason || simError.message);
-//           console.error("Error Object:", simError);
-//           console.groupEnd();
-//           // Quăng lỗi ra để catch bên ngoài xử lý hiển thị status
-//           throw new Error(`SC Revert: ${simError.reason || "Dữ liệu calldata không hợp lệ"}`);
-//       }
-try {
-    await dipContract.replaceDiploma.staticCall(
-        diplomaDto.oldId,
-        diplomaDto.content,
-        diplomaDto.newInfo,
-        { from: SAFE_ADDRESS }
-    );
-
-    console.log("✅ Simulation Successful: Logic is valid.");
-} catch (simError) {
-    console.group("🛑 STATIC CALL FAILED (REVERT REASON)");
-    console.error("Reason:", simError.reason || simError.message);
-    console.error("Error Object:", simError);
-    console.groupEnd();
-
-    throw new Error(`SC Revert: ${simError.reason || "Invalid data"}`);
-}
-
-      // --- BƯỚC 5: GỬI CHỮ KÝ VÀ THỰC THI ---
-      setStatus("📤 Submitting Signature...");
-      const { data: signRes } = await axios.post(`${BASE_URL}/sign`, {
-        txId,
-        type: 1,
-        typedDataJson: JSON.stringify(typedData, bigIntReplacer),
-        signatureHex: signature,
-        expectedSigner: account
+      // 3. Khởi tạo Alchemy Smart Account Client
+      const smartAccountClient = await createModularAccountAlchemyClient({
+        apiKey: import.meta.env.VITE_ALCHEMY_API_KEY,
+        chain: polygonAmoy,
+        signer: signer,
+        gasManagerConfig: {
+          policyId: import.meta.env.VITE_ALCHEMY_GAS_POLICY_ID, // Paymaster ID
+        },
       });
 
-      if (signRes.status === "READY") {
-        setStatus("🚀 Executing Transaction...");
-        const combined = "0x" + signRes.signatures
-            .sort((a, b) => a.signer.toLowerCase().localeCompare(b.signer.toLowerCase()))
-            .map(s => s.signature.replace("0x", ""))
-            .join("");
+      // 4. Lấy địa chỉ ví AA thực tế
+      const smartAccountAddress = smartAccountClient.getAddress();
+      
+      console.log("SUCCESS: Smart Account Created:", smartAccountAddress);
 
-        const tx = await safeContract.execTransaction(
-          DIPLOMA_CONTRACT, 0n, calldata, 0, 0n, 0n, 0n,
-          ethers.ZeroAddress, ethers.ZeroAddress, combined,
-          { gasLimit: 2000000 }
-        );
-        
-        console.log("Tx Hash:", tx.hash);
-        await tx.wait();
-        setStatus("🎉 Giao dịch thành công!");
-      } else {
-        setStatus(`⏳ Chờ thêm chữ ký (${signRes.currentCount}/${signRes.requiredCount})`);
-      }
+      // Ở đây bạn có thể gọi API Backend để lưu smartAccountAddress vào database
+      // await myBackend.saveUser({ email: emailInput, wallet: smartAccountAddress });
 
-    } 
-    // catch (e) {
-    //   console.error("StartProcess Error:", e);
-    //   setStatus("❌ " + (e.reason || e.message));
-    // } finally {
-    //   setBusy(false);
-    // }
-  }
+      // Hoàn tất, chuyển về Dashboard
+      navigate("/dashboard");
+    } catch (err) {
+      console.error("AA Creation Error:", err);
+      setErrorMessage("Lỗi khởi tạo ví Smart Account. Vui lòng thử lại.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div style={{ padding: 40, fontFamily: "sans-serif" }}>
-      <h2>Safe Multisig Diploma Manager</h2>
-      <button onClick={connect} style={{ marginRight: 10 }}>Connect Wallet</button>
-      <button onClick={startProcess} disabled={busy || !account}>
-        {busy ? "Processing..." : "Sign & Execute"}
-      </button>
-      <div style={{ marginTop: 20, padding: 15, background: "#f0f0f0", borderRadius: 8 }}>
-        <strong>Status:</strong> {status}
+    <div className="min-h-screen flex bg-slate-50 font-sans">
+      
+      {/* TRÁI: DECOR */}
+      <div className="hidden lg:flex w-1/2 items-center justify-center bg-gradient-to-br from-blue-50 to-white overflow-hidden border-r border-slate-100">
+        <img
+          src="/images/a.jpg"
+          alt="VCertificate Decor"
+          className="w-full h-full object-cover opacity-90"
+        />
+      </div>
+
+      {/* PHẢI: FORM CHÍNH */}
+      <div className="flex w-full lg:w-1/2 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md">
+          
+          {/* Nút quay lại (Chỉ hiện ở bước OTP) */}
+          {step === "ENTER_OTP" && (
+            <button 
+              onClick={() => setStep("ENTER_EMAIL")} 
+              className="flex items-center text-slate-400 hover:text-blue-600 mb-8 transition-colors group"
+            >
+              <ChevronLeft size={18} className="group-hover:-translate-x-1 transition-transform" /> 
+              <span className="text-sm font-medium ml-1">Thay đổi Email</span>
+            </button>
+          )}
+
+          <div className="mb-10 text-center">
+            <h1 className="text-3xl font-extrabold text-blue-900 tracking-tight">
+              {step === "SET_PASSWORD" ? "Thiết lập bảo mật" : "Chào mừng đến với"}
+            </h1>
+            <h2 className="text-4xl font-black text-blue-600 mt-1">
+              VCertificate
+            </h2>
+            <p className="text-slate-400 text-sm mt-3 leading-relaxed">
+              {step === "ENTER_EMAIL" && "Đăng ký bằng Email sinh viên để nhận văn bằng số."}
+              {step === "ENTER_OTP" && `Nhập mã xác thực vừa được gửi đến ${emailInput}`}
+              {step === "SET_PASSWORD" && "Tạo mật khẩu để bảo vệ ví Smart Account của bạn."}
+            </p>
+          </div>
+
+          {errorMessage && (
+            <div className="mb-6 p-4 bg-red-50 text-red-600 text-xs rounded-2xl border border-red-100 font-bold animate-in fade-in zoom-in-95">
+              {errorMessage}
+            </div>
+          )}
+
+          {/* STEP 1: EMAIL */}
+          {step === "ENTER_EMAIL" && (
+            <form onSubmit={handleSendCode} className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-500">
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase ml-1">Email sinh viên</label>
+                <div className="flex items-center border border-slate-200 rounded-2xl px-4 py-4 mt-2 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-50 transition-all">
+                  <Mail size={20} className="text-slate-300" />
+                  <input
+                    type="email"
+                    placeholder="sv@university.edu.vn"
+                    className="bg-transparent outline-none ml-3 w-full text-sm font-medium"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={isLoading || !emailInput}
+                className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition shadow-lg shadow-blue-100 active:scale-[0.98] flex justify-center items-center gap-2"
+              >
+                {isLoading ? <Loader2 className="animate-spin" size={20} /> : "Gửi mã xác nhận"}
+              </button>
+            </form>
+          )}
+
+          {/* STEP 2: OTP */}
+          {step === "ENTER_OTP" && (
+            <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+              <div className="flex justify-center">
+                <input
+                  type="text"
+                  maxLength={6}
+                  placeholder="000000"
+                  className="w-full text-center text-5xl font-mono tracking-[0.3em] outline-none py-4 border-b-2 border-slate-200 focus:border-blue-600 bg-transparent text-slate-700"
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+                  autoFocus
+                />
+              </div>
+              <button
+                onClick={handleVerifyOtp}
+                disabled={isLoading || otpInput.length < 6}
+                className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition shadow-lg flex justify-center items-center gap-2"
+              >
+                {isLoading ? <Loader2 className="animate-spin" size={20} /> : "Xác thực & Tiếp tục"}
+              </button>
+            </div>
+          )}
+
+          {/* STEP 3: SET PASSWORD */}
+          {step === "SET_PASSWORD" && (
+            <div className="space-y-5 animate-in zoom-in-95 duration-500">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Mật khẩu ví</label>
+                  <div className="flex items-center border border-slate-200 rounded-2xl px-4 py-4 mt-2 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-50 transition-all">
+                    <Lock size={20} className="text-slate-300" />
+                    <input
+                      type="password"
+                      placeholder="Tối thiểu 8 ký tự"
+                      className="bg-transparent outline-none ml-3 w-full text-sm font-medium"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Xác nhận mật khẩu</label>
+                  <div className="flex items-center border border-slate-200 rounded-2xl px-4 py-4 mt-2 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-50 transition-all">
+                    <Lock size={20} className="text-slate-300" />
+                    <input
+                      type="password"
+                      placeholder="Nhập lại mật khẩu"
+                      className="bg-transparent outline-none ml-3 w-full text-sm font-medium"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={handleCreateSmartWallet}
+                disabled={isLoading}
+                className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition shadow-lg mt-4 flex justify-center items-center gap-2"
+              >
+                {isLoading ? <Loader2 className="animate-spin" size={20} /> : "Hoàn tất tạo tài khoản"}
+              </button>
+            </div>
+          )}
+
+          {/* FOOTER */}
+          <div className="mt-10 pt-8 border-t border-slate-100">
+            <p className="text-center text-slate-400 text-sm mb-6">Bạn đã có tài khoản?</p>
+            <button
+              className="w-full py-4 border-2 border-slate-100 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-200 transition-all active:scale-[0.99]"
+              onClick={() => navigate("/login")}
+            >
+              Đăng nhập ngay
+            </button>
+          </div>
+
+          <p className="mt-8 text-center text-[10px] text-slate-300 font-bold uppercase tracking-[0.2em]">
+            Secured by Privy & Alchemy AA
+          </p>
+        </div>
       </div>
     </div>
   );
-}
+};
+
+export default RegisterPage;

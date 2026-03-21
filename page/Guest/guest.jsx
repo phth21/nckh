@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import * as logs from "../../services/logServices";
 import { useNavigate } from "react-router-dom";
-import { Search, Calendar, User, BookOpen, Award, ShieldCheck, Hash, MapPin, LogIn } from "lucide-react";
+import { Search, Calendar, User, BookOpen, Award, ShieldCheck, Hash, MapPin, LogIn, UserPlus } from "lucide-react";
 
 const Guest = () => {
   const navigate = useNavigate();
@@ -62,32 +62,47 @@ const Guest = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      {/* NAVBAR */}
+      {/* NAVBAR - Fixed layout for horizontal buttons */}
       <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-md border-b border-slate-200 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          
+          {/* LOGO AREA */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center text-white">
+            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center text-white shadow-sm shadow-blue-200">
               <ShieldCheck size={20} />
             </div>
-            <span className="font-bold text-slate-800 tracking-tight">VCertificate</span>
+            <span className="font-bold text-slate-800 tracking-tight text-lg">VCertificate</span>
+          </div>
+
+          {/* AUTH BUTTONS - Horizontal Group */}
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => navigate("/login")}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+            >
+              <LogIn size={18} />
+              <span className="hidden sm:inline">Đăng nhập</span>
+            </button>
+
+            <button 
+              onClick={() => navigate("/register")}
+              className="flex items-center gap-2 px-5 py-2 text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all shadow-md shadow-blue-100 active:scale-95"
+            >
+              <UserPlus size={18} />
+              <span>Đăng ký</span>
+            </button>
           </div>
           
-          <button 
-          onClick={() => navigate("/login")}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all">
-            <LogIn size={18} />
-            Đăng nhập
-          </button>
         </div>
       </nav>
 
-      {/* HERO SECTION - XANH NHẠT */}
+      {/* HERO SECTION */}
       <div className="bg-gradient-to-b from-blue-50 to-transparent pt-32 pb-20 px-6">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">
             Hệ thống tra cứu <span className="text-blue-500">Văn bằng</span>
           </h1>
-          <p className="text-slate-500 text-lg mb-10 max-w-xl mx-auto">
+          <p className="text-slate-500 text-lg mb-10 max-w-xl mx-auto leading-relaxed">
             Minh bạch thông tin giáo dục thông qua công nghệ lưu trữ tập trung và xác thực số.
           </p>
           
@@ -123,20 +138,22 @@ const Guest = () => {
             <p className="text-slate-400 text-sm italic">Đang tải dữ liệu từ hệ thống...</p>
           </div>
         ) : data.length === 0 ? (
-          <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-3xl">
+          <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-3xl bg-white/50">
              <div className="text-slate-200 mb-2 flex justify-center"><Search size={40} /></div>
              <p className="text-slate-400 font-medium">Kết quả tìm kiếm sẽ hiển thị tại đây</p>
           </div>
         ) : (
           <div className="space-y-6">
             <div className="flex items-center justify-between px-2">
-              <p className="text-slate-500 text-sm font-medium">Đã tìm thấy {data.length} văn bằng hợp lệ</p>
+              <p className="text-slate-500 text-sm font-medium italic underline underline-offset-4 decoration-blue-200">
+                Đã tìm thấy {data.length} văn bằng hợp lệ
+              </p>
             </div>
 
             {data.map((item, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl border border-slate-200 p-6 hover:border-blue-200 transition-all shadow-sm relative group"
+                className="bg-white rounded-2xl border border-slate-200 p-6 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-50 transition-all relative group"
               >
                 {/* On-chain Indicator */}
                 <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 text-[10px] font-bold">
@@ -146,7 +163,7 @@ const Guest = () => {
                 <div className="flex flex-col md:flex-row gap-8">
                   {/* Avatar Section */}
                   <div className="flex-shrink-0 w-full md:w-32 flex flex-col items-center justify-center py-4 bg-slate-50 rounded-2xl border border-slate-100">
-                    <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-slate-400 shadow-sm border border-slate-100 mb-2">
+                    <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-slate-400 shadow-sm border border-slate-100 mb-2 group-hover:scale-110 transition-transform">
                       <User size={28} />
                     </div>
                     <span className="text-[10px] font-bold text-slate-400 tracking-wider">HOLDER</span>
@@ -157,7 +174,7 @@ const Guest = () => {
                     <h2 className="text-xl font-bold text-slate-800 mb-1 group-hover:text-blue-500 transition-colors">
                       {item.HolderName}
                     </h2>
-                    <div className="flex items-center gap-2 text-slate-400 text-xs mb-6 font-mono bg-slate-50 w-fit px-2 py-0.5 rounded">
+                    <div className="flex items-center gap-2 text-slate-400 text-xs mb-6 font-mono bg-slate-50 w-fit px-2 py-0.5 rounded border border-slate-100">
                        <Hash size={12} /> {item.CitizenId || "UNKNOWN-ID"}
                     </div>
 

@@ -10,6 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@alchemy/aa-accounts": "^3.19.0",
+    "@alchemy/aa-alchemy": "^3.19.0",
+    "@alchemy/aa-core": "^3.19.0",
+    "@privy-io/react-auth": "^3.18.0",
+    "alchemy-sdk": "^3.6.5",
     "axios": "^1.13.6",
     "date-fns": "^4.1.0",
     "ethers": "^6.16.0",
@@ -20,6 +25,7 @@
     "react-dom": "^19.2.0",
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.9.6",
+    "viem": "^2.47.5",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
