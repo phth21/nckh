@@ -32,7 +32,6 @@ const DynamicTable = ({
     onPageChange?.(page, pageSize);
   };
 
-  // Click ngoài để đóng menu
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -49,12 +48,10 @@ const DynamicTable = ({
   return (
     <div className="w-full space-y-6">
 
-      {/* Table */}
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
 
-            {/* Header */}
             <thead>
               <tr className="text-[11px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 border-b">
                 {columns.map((col, index) => (
@@ -73,7 +70,6 @@ const DynamicTable = ({
               </tr>
             </thead>
 
-            {/* Body */}
             <tbody className="divide-y">
               {data.map((row, rowIndex) => (
                 <tr
@@ -172,11 +168,9 @@ const DynamicTable = ({
         </div>
       </div>
 
-      {/* Pagination */}
       <div className="flex flex-col items-center gap-4 py-2">
         <div className="flex items-center gap-1 bg-white p-1 rounded-xl border shadow-sm">
 
-          {/* Prev */}
           <button
             onClick={() => handleChangePage(currentPage - 1)}
             disabled={currentPage === 1}
@@ -185,7 +179,6 @@ const DynamicTable = ({
             <ChevronLeft size={18} />
           </button>
 
-          {/* Pages */}
           {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
             <button
               key={page}
@@ -200,7 +193,6 @@ const DynamicTable = ({
             </button>
           ))}
 
-          {/* Next */}
           <button
             onClick={() => handleChangePage(currentPage + 1)}
             disabled={currentPage === totalPages}

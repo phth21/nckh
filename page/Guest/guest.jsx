@@ -62,11 +62,9 @@ const Guest = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      {/* NAVBAR - Fixed layout for horizontal buttons */}
       <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-md border-b border-slate-200 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           
-          {/* LOGO AREA */}
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center text-white shadow-sm shadow-blue-200">
               <ShieldCheck size={20} />
@@ -74,7 +72,6 @@ const Guest = () => {
             <span className="font-bold text-slate-800 tracking-tight text-lg">VCertificate</span>
           </div>
 
-          {/* AUTH BUTTONS - Horizontal Group */}
           <div className="flex items-center gap-3">
             <button 
               onClick={() => navigate("/login")}
@@ -96,7 +93,6 @@ const Guest = () => {
         </div>
       </nav>
 
-      {/* HERO SECTION */}
       <div className="bg-gradient-to-b from-blue-50 to-transparent pt-32 pb-20 px-6">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">
@@ -130,7 +126,6 @@ const Guest = () => {
         </div>
       </div>
 
-      {/* RESULT SECTION */}
       <div className="max-w-5xl mx-auto px-6 pb-20">
         {loading ? (
           <div className="flex flex-col items-center justify-center pt-10">
@@ -155,13 +150,11 @@ const Guest = () => {
                 key={index}
                 className="bg-white rounded-2xl border border-slate-200 p-6 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-50 transition-all relative group"
               >
-                {/* On-chain Indicator */}
                 <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 text-[10px] font-bold">
                    <ShieldCheck size={12} /> SECURED
                 </div>
 
                 <div className="flex flex-col md:flex-row gap-8">
-                  {/* Avatar Section */}
                   <div className="flex-shrink-0 w-full md:w-32 flex flex-col items-center justify-center py-4 bg-slate-50 rounded-2xl border border-slate-100">
                     <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-slate-400 shadow-sm border border-slate-100 mb-2 group-hover:scale-110 transition-transform">
                       <User size={28} />
@@ -169,7 +162,6 @@ const Guest = () => {
                     <span className="text-[10px] font-bold text-slate-400 tracking-wider">HOLDER</span>
                   </div>
 
-                  {/* Info Section */}
                   <div className="flex-grow">
                     <h2 className="text-xl font-bold text-slate-800 mb-1 group-hover:text-blue-500 transition-colors">
                       {item.HolderName}
@@ -200,7 +192,6 @@ const Guest = () => {
   );
 };
 
-// Component con để hiển thị từng dòng thông tin
 const InfoItem = ({ icon, label, value, isBadge }) => (
   <div className="flex items-start gap-3">
     <div className="mt-0.5 text-slate-400 bg-slate-50 p-1.5 rounded-lg border border-slate-100">

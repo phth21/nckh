@@ -9,7 +9,6 @@ const IssueTemplate = ({
   subTitle, 
   initialState, 
   fields, 
-  // Loại bỏ onSubmitApi ở đây
   type, 
   showExcelButton = true,
   isAdmin = true,
@@ -17,7 +16,6 @@ const IssueTemplate = ({
   onUserSubmit,
   isSubmitting,
 }) => {
-  // Pass null hoặc undefined vào useExcel vì ta sẽ tự handle logic submit qua callback
   const { formData, handleChange } = useExcel(initialState);
 
   const [faculties, setFaculties] = useState([]);
@@ -38,11 +36,9 @@ const IssueTemplate = ({
     fetchFaculties();
   }, []);
 
-  // Hàm xử lý khi nhấn submit form
   const handleInternalSubmit = async (e) => {
     e.preventDefault();
     
-    // Thực hiện gọi callback tùy theo quyền
     if (isAdmin) {
       if (onAdminSubmit) await onAdminSubmit(formData);
     } else {
@@ -53,7 +49,6 @@ const IssueTemplate = ({
   return (
     <div className="space-y-6 font-sans text-slate-600 bg-[#f8fafc] min-h-screen pb-10">
       
-      {/* Header Section */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-5">
           <div className="p-3 bg-blue-600 rounded-xl text-white shadow-lg">
@@ -89,7 +84,6 @@ const IssueTemplate = ({
         onSubmit={handleInternalSubmit}
         className="grid grid-cols-1 lg:grid-cols-3 gap-6"
       >
-        {/* Fields Section */}
         <div className="lg:col-span-2 space-y-6">
           {fields.map((group, idx) => (
             <div
@@ -161,7 +155,6 @@ const IssueTemplate = ({
           ))}
         </div>
 
-        {/* Sidebar / Submit Section */}
         <div className="lg:col-span-1">
           <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm sticky top-6">
             <h3 className="text-blue-900 font-bold uppercase tracking-widest text-[10px] mb-6 flex items-center gap-2">

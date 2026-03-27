@@ -27,7 +27,7 @@ const Revoke = () => {
       graduationYear: selectedPerson?.GraduationYear || "",
       graduationRank: selectedPerson?.GraduationRank || "",
       serialNumber: selectedPerson?.SerialNumber || "",
-      Id: "", // Số vào sổ mới
+      Id: "",
       recipientSignatureName: selectedPerson?.RecipientSignatureName || "",
       notes: selectedPerson?.Notes || "",
       documentHash: fullData?.documentHash || "0x0000000000000000000000000000000000000000000000000000000000000000",
@@ -133,7 +133,7 @@ const Revoke = () => {
         graduationYear: Number(formData.graduationYear) || 0,
         graduationRank: formData.graduationRank || "",
         serialNumber: formData.serialNumber || "",
-        id: hasMissingData ? "none" : (formData.Id || ""), // Chỗ này BE để chữ 'id' viết thường
+        id: hasMissingData ? "none" : (formData.Id || ""), 
         recipientSignatureName: formData.recipientSignatureName || "",
         notes: formData.notes || "",
         documentHash: docHash,

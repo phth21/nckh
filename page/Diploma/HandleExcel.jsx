@@ -306,7 +306,6 @@ const handleDiploma = async () => {
 
   return (
     <div className="space-y-6 bg-[#f8fafc] min-h-screen pb-10 p-6 font-sans text-slate-900">
-      {/* Step Progress */}
       <div className="bg-white p-4 rounded-2xl border shadow-sm max-w-5xl mx-auto">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <StepItem step={1} active={currentStep >= 1} label="Tải lên CSV" icon={<CloudUpload size={18} />} />
@@ -316,7 +315,6 @@ const handleDiploma = async () => {
       </div>
 
       <div className="max-w-5xl mx-auto">
-        {/* STEP 1: UPLOAD AREA */}
         {currentStep === 1 && (
           <div className="relative bg-white p-20 rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center space-y-6 min-h-[480px] shadow-sm transition-all hover:border-blue-300">
             <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center animate-bounce-slow">
@@ -347,7 +345,6 @@ const handleDiploma = async () => {
               Chọn tệp CSV từ máy tính
             </button>
 
-            {/* Template Download Section */}
             <div className="absolute bottom-8 left-10">
                 <button 
                     onClick={downloadCSVTemplate}
@@ -365,7 +362,6 @@ const handleDiploma = async () => {
           </div>
         )}
 
-        {/* STEP 2: REVIEW TABLE */}
         {currentStep === 2 && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500">
             <div className="bg-white rounded-3xl border shadow-sm overflow-hidden">
@@ -422,7 +418,6 @@ const handleDiploma = async () => {
           </div>
         )}
 
-        {/* STEP 3: SUCCESS */}
         {currentStep === 3 && (
           <div className="bg-white p-24 rounded-[40px] border shadow-2xl text-center space-y-6 animate-in zoom-in duration-500">
             <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mx-auto ring-8 ring-green-50/50">

@@ -107,13 +107,9 @@ const IssueCopy = () => {
 
   const handleUserSubmit = async (formData) => {
   try {
-    // 1. Gọi API gửi yêu cầu
     const kq = await copyService.issueCopyByUser(id, formData.Notes);
 
-    // 2. Kiểm tra kết quả trả về
     if (kq) {
-      // Nếu thành công, điều hướng sang trang kết quả
-      // Lưu ý: useNavigate phải được khai báo ở đầu Component: const navigate = useNavigate();
       navigate("/result");
     } else {
       alert("Có lỗi xảy ra khi gửi yêu cầu.");

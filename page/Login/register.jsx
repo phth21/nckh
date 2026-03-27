@@ -6,6 +6,10 @@ import { createModularAccountAlchemyClient } from "@alchemy/aa-alchemy";
 import { WalletClientSigner } from "@alchemy/aa-core";
 import { createWalletClient, custom,http } from "viem";
 import { sepolia } from "viem/chains";
+import {getWalletFromDB} from "../../services/authServices";
+
+
+
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -81,6 +85,11 @@ const RegisterPage = () => {
     let embeddedWallet = wallets.find(
       (w) => w.connectorType === 'embedded' || w.walletClientType === 'privy'
     );
+    const existingWallet = await getWalletFromDB(emailInput, true);
+    if (!existingWallet) {
+      setErrorMessage("Bạn đã có Smart Wallet. Không thể tạo lại.");
+      return;
+    }
 
     for (let i = 0; i < 10 && !embeddedWallet; i++) {
       await new Promise(resolve => setTimeout(resolve, 300));
@@ -118,8 +127,10 @@ const RegisterPage = () => {
 
     const smartAccountAddress = await smartAccountClient.getAddress();
 
+    // console.log("Thành công! Ví AA:", smartAccountAddress);
+    const save = await getWalletFromDB(emailInput, false, password, smartAccountAddress);
+    console.log(save);
     console.log("Thành công! Ví AA:", smartAccountAddress);
-
     navigate("/dashboard");
   } catch (err) {
     console.error("Lỗi tạo ví AA:", err);

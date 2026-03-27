@@ -15,19 +15,16 @@ const Infor = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
-  // --- LOGIC TÁCH BIỆT TRANG ---
   const [diplomaPage, setDiplomaPage] = useState(1);
   const [certPage, setCertPage] = useState(1);
-  const size = 5; // Số lượng bản ghi mỗi phần
-
+  const size = 5; 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       const token = localStorage.getItem("accessToken");
       if (token) {
         try {
-          // Truyền riêng biệt diplomaPage và certPage vào service
-          // Backend cần nhận 2 tham số này để trả về đúng dữ liệu phân trang
+         
           const response = await getInfor(diplomaPage, certPage, size); 
           setData(response.data || response);
         } catch (error) {
@@ -38,7 +35,7 @@ const Infor = () => {
       }
     };
     fetchData();
-  }, [diplomaPage, certPage]); // Chạy lại khi một trong hai trang thay đổi
+  }, [diplomaPage, certPage]); 
 
   const user = data.users?.[0] || {};
   const fullName = `${user.lastName || ''} ${user.firstName || ''}`.trim();
@@ -52,7 +49,6 @@ const Infor = () => {
     </div>
   );
 
-  // Component phân trang dùng chung
   const PaginationControls = ({ currentPage, onPageChange, hasMore, label }) => (
     <div className="flex justify-center items-center gap-4 mt-6 py-2 border-t border-slate-50">
       <button 
@@ -79,7 +75,6 @@ const Infor = () => {
     <div className="min-h-screen bg-[#f8fafc] p-4 md:p-8 text-slate-700">
       <div className="max-w-6xl mx-auto space-y-8">
         
-        {/* HEADER USER */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row items-center gap-8">
           <img 
             src={`https://ui-avatars.com/api/?name=${fullName || 'User'}&background=0ea5e9&color=fff`} 
@@ -97,7 +92,6 @@ const Infor = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* CỘT TRÁI: THÔNG TIN CHI TIẾT USER */}
           <div className="lg:col-span-4">
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-8">
               <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 border-b pb-2">Lý lịch trích ngang</h2>
@@ -111,10 +105,8 @@ const Infor = () => {
             </div>
           </div>
 
-          {/* CỘT PHẢI: DỮ LIỆU TÁCH BIỆT */}
           <div className="lg:col-span-8 space-y-12">
             
-            {/* --- PHẦN VĂN BẰNG --- */}
             <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
               <h3 className="flex items-center gap-2 font-black text-slate-800 uppercase text-sm mb-6">
                 <div className="p-1.5 bg-blue-600 rounded-lg text-white shadow-lg shadow-blue-100"><FileText size={16}/></div>
@@ -126,7 +118,6 @@ const Infor = () => {
       {data.diplomas?.map((dp, idx) => (
         <div 
           key={idx} 
-          // Thêm sự kiện onClick và cursor-pointer
           onClick={() => navigate(`/show?id=${dp.id}`)} 
           className="bg-slate-50/50 p-5 rounded-2xl border border-slate-100 flex justify-between items-center hover:bg-white hover:border-blue-200 transition-all group cursor-pointer"
         >
@@ -138,7 +129,6 @@ const Infor = () => {
               <span className="flex items-center gap-1"><Calendar size={14}/> Khóa {dp.year}</span>
             </div>
           </div>
-          {/* Thêm icon mũi tên nhỏ để người dùng biết là bấm vào được */}
           <div className="opacity-0 group-hover:opacity-100 transition-opacity">
              <ChevronRight size={20} className="text-blue-500" />
           </div>
@@ -155,7 +145,6 @@ const Infor = () => {
               />
             </section>
 
-            {/* --- PHẦN CHỨNG CHỈ --- */}
             <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
               <h3 className="flex items-center gap-2 font-black text-slate-800 uppercase text-sm mb-6">
                 <div className="p-1.5 bg-purple-600 rounded-lg text-white shadow-lg shadow-purple-100"><Award size={16}/></div>

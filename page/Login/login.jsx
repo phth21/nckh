@@ -11,7 +11,6 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // Hàm login
   const handleLogin = async () => {
     try {
 
@@ -101,7 +100,6 @@ export default function LoginPage() {
           </div>
 
 
-          {/* EMAIL */}
           <label className="text-sm font-medium text-slate-600">
             Email
           </label>
@@ -137,7 +135,6 @@ export default function LoginPage() {
           </div>
 
 
-          {/* PASSWORD */}
           <label className="text-sm font-medium text-slate-600">
             Password
           </label>
@@ -173,7 +170,6 @@ export default function LoginPage() {
           </div>
 
 
-          {/* LOGIN */}
           <button
             onClick={handleLogin}
             className="
@@ -193,13 +189,11 @@ export default function LoginPage() {
           </button>
 
 
-          {/* OR */}
           <div className="text-center text-slate-400 my-6 text-sm">
             ───────── Or ─────────
           </div>
 
 
-          {/* GUEST */}
           <button
             className="
             w-full

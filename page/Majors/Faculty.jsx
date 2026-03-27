@@ -15,7 +15,6 @@ const Faculty = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [data, setData] = useState([]);
   
-  // --- NEW STATES ---
   const [showAddOptions, setShowAddOptions] = useState(false);
   const [selectedYear, setSelectedYear] = useState("all");
   const dropdownRef = useRef(null);
@@ -23,7 +22,6 @@ const Faculty = () => {
   const handlePageChange = () => {
     
   }
-  // Đóng dropdown khi click ra ngoài
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -63,7 +61,6 @@ const Faculty = () => {
     if (!facultyId) return;
     setLoading(true);
     try {
-      // Giả sử API nhận thêm tham số năm tốt nghiệp (khóa)
       const res = await getAll(pageIndex, pageSize);
       console.log(res.data.items);
       const apiRes = res.data;
@@ -147,7 +144,6 @@ const Faculty = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          {/* FILTER KHÓA */}
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
             <Filter size={14} className="text-slate-400" />
             <select 
@@ -162,7 +158,6 @@ const Faculty = () => {
             </select>
           </div>
 
-          {/* SEARCH */}
           <div className="relative flex-1 md:flex-none">
             <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
             <input
@@ -172,7 +167,6 @@ const Faculty = () => {
             />
           </div>
 
-          {/* ADD STUDENT DROPDOWN */}
           <div className="relative" ref={dropdownRef}>
             <button 
               onClick={() => navigate(`/studentform?facultyId=${id}`)}

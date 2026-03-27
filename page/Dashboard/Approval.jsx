@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { getAllByAdmin, getRequestInfor, rejectRequest } from "../../services/reuqestServices";
 
-// --- MAPPING CẤU HÌNH ---
 const REQUEST_TYPES = {
   0: { label: "Cấp văn bằng", color: "text-blue-600 bg-blue-50", path: "request" },
   1: { label: "Chỉnh sửa", color: "text-purple-600 bg-purple-50", path: "amend" },
@@ -37,7 +36,7 @@ const FIELD_LABELS = {
 
 const Approval = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem("role"); // Lấy role từ storage
+  const role = localStorage.getItem("role"); 
   
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -50,13 +49,11 @@ const Approval = () => {
   const [filterStatus, setFilterStatus] = useState(0);
   const [sortOrder, setSortOrder] = useState("desc");
 
-  // State cho Modal Chi tiết
   const [showModal, setShowModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [detailData, setDetailData] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  // --- STATE MỚI CHO TỪ CHỐI (REJECT) ---
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectId, setRejectId] = useState(null);
   const [rejectNote, setRejectNote] = useState("");
@@ -90,7 +87,7 @@ const Approval = () => {
     try {
       const res = await getRequestInfor(request.id);
       setDetailData(res?.data || res);
-    } catch (err) {
+    } catch  {
       setDetailData(null);
     } finally {
       setLoadingDetail(false);
@@ -99,7 +96,6 @@ const Approval = () => {
 
   
 
-  // --- CẬP NHẬT LOGIC ĐIỀU HƯỚNG THEO LOẠI YÊU CẦU ---
   const handleNavigateDetail = (request) => {
    
     const sourceData = detailData || request;
@@ -108,30 +104,28 @@ const Approval = () => {
 
     if (!config) return;
 
-    let targetId = sourceData.id; // Mặc định là ID yêu cầu (Loại 0 - Cấp văn bằng)
+    let targetId = sourceData.id; 
 
     switch (Number(sourceData.type)) {
-      case 1: // Chỉnh sửa (amend)
+      case 1: 
         targetId = sourceData.originId || sourceData.id;
         break;
-      case 2: // Cấp bản sao (copy)
+      case 2: 
         targetId = sourceData.diplomaId || sourceData.id;
         break;
-      default: // Cấp văn bằng (request)
+      default: 
         targetId = sourceData.id;
         break;
     }
     if (config) navigate(`/${config.path}?id=${targetId}`);
     navigate(`/${config.path}?id=${targetId}`);
   };
-  // --- LOGIC TỪ CHỐI/XÓA MỚI ---
   const handleDeleteClick = (id) => {
     if (role === "Admin") {
       setRejectId(id);
       setRejectNote("");
       setShowRejectModal(true);
     } else {
-      // Nếu là User, từ chối không cần lý do (note = "")
       if (window.confirm("Bạn có chắc chắn muốn hủy yêu cầu này?")) {
         confirmReject(id, "");
       }
@@ -145,7 +139,7 @@ const Approval = () => {
       if (res) {
         alert("Thành công!");
         setShowRejectModal(false);
-        loadRequests(page); // Reload dữ liệu
+        loadRequests(page); 
       }
     } catch (err) {
       console.error("Lỗi khi từ chối:", err);
@@ -193,7 +187,6 @@ const Approval = () => {
           <button onClick={() => handleOpenDetail(row)} className="p-2 text-blue-500 hover:bg-blue-50 rounded-xl transition-all" title="Xem chi tiết">
             <Eye size={15}/>
           </button>
-          {/* Thay đổi nút xóa ở đây */}
           <button 
             onClick={() => handleDeleteClick(row.id)} 
             disabled={row.status === 3 || row.status === 4}
@@ -209,14 +202,12 @@ const Approval = () => {
 
   return (
     <div className="space-y-6 font-sans text-slate-600 bg-[#f8fafc] min-h-screen pb-10">
-      {/* TABS */}
       <div className="flex gap-2 bg-slate-100 p-1 rounded-2xl w-fit">
         <TabButton active={activeTab === 'pending'} onClick={() => {setActiveTab('pending'); setFilterStatus(0); setPage(1);}} icon={<Clock size={16}/>} label="Chờ duyệt" />
         <TabButton active={activeTab === 'approved'} onClick={() => {setActiveTab('approved'); setFilterStatus(2); setPage(1);}} icon={<FileCheck size={16}/>} label="Chấp nhận" />
         <TabButton active={activeTab === 'rejected'} onClick={() => {setActiveTab('rejected'); setFilterStatus(3); setPage(1);}} icon={<FileX size={16}/>} label="Từ chối" />
       </div>
 
-      {/* FILTER BAR */}
       <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
@@ -236,7 +227,6 @@ const Approval = () => {
         </button>
       </div>
 
-      {/* TABLE */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-24 text-center">
@@ -257,12 +247,10 @@ const Approval = () => {
         )}
       </div>
 
-      {/* MODAL CHI TIẾT */}
       {showModal && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-[32px] shadow-2xl w-[95%] max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-300">
             
-            {/* Header Modal */}
             <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 flex-shrink-0">
               <div>
                 <h4 className="font-black text-blue-900 uppercase text-[13px] tracking-tight">Chi tiết hồ sơ</h4>
@@ -276,7 +264,6 @@ const Approval = () => {
               </button>
             </div>
             
-            {/* Body Modal */}
             <div className="p-5 overflow-y-auto custom-scrollbar flex-1 bg-white">
               {loadingDetail ? (
                 <div className="py-16 text-center space-y-4">
@@ -320,7 +307,6 @@ const Approval = () => {
               )}
             </div>
 
-            {/* Footer Modal - Đã sửa logic nút điều hướng */}
             <div className="p-5 bg-slate-50/80 flex flex-col sm:flex-row gap-3 border-t border-slate-100 flex-shrink-0">
               <button 
                 onClick={() => { setShowModal(false); setDetailData(null); }}
@@ -332,13 +318,11 @@ const Approval = () => {
               <button 
                 onClick={() => handleNavigateDetail(selectedRequest)}
                 className={`order-1 sm:order-2 flex-[1.5] flex items-center justify-center gap-2 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest text-white shadow-lg transition-all active:scale-95 ${
-                  // Nếu trạng thái là 0 (Chờ duyệt), để màu xanh Blue, ngược lại (Đã duyệt/Từ chối) để màu Slate/Dark
                   selectedRequest.status === 0 
                     ? 'bg-blue-600 shadow-blue-100 hover:bg-blue-700' 
                     : 'bg-slate-800 shadow-slate-100 hover:bg-slate-900'
                 }`}
               >
-                {/* Thay đổi text dựa trên trạng thái */}
                 <span>{selectedRequest.status === 0 ? 'Tiến hành xử lý' : 'Xem nội dung văn bằng'}</span>
                 <ExternalLink size={12} />
               </button>
@@ -347,7 +331,6 @@ const Approval = () => {
         </div>
       )}
 
-      {/* MODAL TỪ CHỐI CHO ADMIN */}
       {showRejectModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-all">
           <div className="bg-white rounded-[24px] shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in duration-200">

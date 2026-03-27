@@ -11,7 +11,7 @@ const CertificatePreview = ({
   isPro = true, 
   showPrint = true, 
   showDownload = true,
-  isAdmin = false // Thêm prop này để kiểm soát nút Thu hồi
+  isAdmin = false 
 }) => {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -51,11 +51,9 @@ const CertificatePreview = ({
     return () => { if (currentUrl) URL.revokeObjectURL(currentUrl); };
   }, [diplomaId]);
 
-  // Hàm xử lý thu hồi
   const handleRevoke = () => {
     if (window.confirm("CẢNH BÁO: Bạn có chắc chắn muốn THU HỒI văn bằng này? Hành động này sẽ được ghi lại vĩnh viễn trên Blockchain và văn bằng sẽ không còn giá trị pháp lý.")) {
       console.log("Đang thực hiện thu hồi ID:", diplomaId);
-      // Gọi API revoke ở đây
     }
   };
 
@@ -83,7 +81,6 @@ const CertificatePreview = ({
     <div className="min-h-screen bg-[#f8fafc] py-6 md:py-10 px-4">
       <div className="max-w-5xl mx-auto space-y-6">
         
-        {/* Navigation */}
         <div className="flex items-center justify-between px-1">
           <button 
             onClick={() => navigate(-1)}
@@ -96,10 +93,8 @@ const CertificatePreview = ({
           </div>
         </div>
 
-        {/* Action Buttons Section */}
         <div className="flex flex-col lg:flex-row gap-4 items-center justify-between ">
           
-          {/* Nhóm chức năng nghiệp vụ (Trái) */}
           <div className="flex flex-wrap gap-2 w-full lg:w-auto">
             {isPro && (
               <>
@@ -120,7 +115,6 @@ const CertificatePreview = ({
               </>
             )}
 
-            {/* Nút THU HỒI - Chỉ hiện khi isAdmin là true */}
             {isAdmin && (
               <button 
                 onClick={handleRevoke}
@@ -132,7 +126,6 @@ const CertificatePreview = ({
             )}
           </div>
 
-          {/* Nhóm chức năng tệp tin (Phải) */}
           <div className="flex gap-2 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0">
             {showPrint && (
               <button 
@@ -153,7 +146,6 @@ const CertificatePreview = ({
           </div>
         </div>
 
-        {/* PDF Preview Frame */}
         <div className="relative">
           <div className="relative w-full aspect-[1/1.4] md:aspect-[1.414/1] bg-white shadow-xl rounded-2xl border-[4px] md:border-[8px] border-white ring-1 ring-slate-200 overflow-hidden">
             {loading ? (
@@ -172,7 +164,6 @@ const CertificatePreview = ({
           </div>
         </div>
 
-        {/* Timeline History Section */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8">
           <div className="flex items-center gap-3 mb-10">
             <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
@@ -216,7 +207,6 @@ const CertificatePreview = ({
           </div>
         </div>
 
-        {/* Footer Security */}
         <div className="flex flex-col items-center gap-3 pt-4">
           <div className="flex items-center gap-2 text-green-600 font-bold text-[10px] uppercase tracking-wider bg-green-50/50 px-4 py-2 rounded-full border border-green-100 shadow-sm">
             <ShieldCheck size={16} /> Dữ liệu đã được ghi nhận trên sổ cái Blockchain Arweave

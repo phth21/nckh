@@ -38,7 +38,6 @@ const IssueAmend = () => {
     fetchDiplomaData();
   }, [id, statePerson]);
 
-  // Giải phẳng dữ liệu (Flatten) để IssueTemplate có thể map vào các ô input qua props 'name'
   const dynamicInitialState = useMemo(() => {
     const person = statePerson || initialDataFromApi;
     const full = stateFullData || initialDataFromApi;
@@ -96,10 +95,8 @@ const IssueAmend = () => {
     }
   ];
 
-  // Logic dành cho User (Gửi yêu cầu chờ duyệt)
   const handleUserSubmit = async (formData) => {
     try {
-      // Đóng gói lại thành cấu trúc DTO mà backend yêu cầu
       const payload = {
         holderName: formData.holderName,
         citizenId: formData.citizenId,
@@ -118,7 +115,7 @@ const IssueAmend = () => {
       const res = await issueAmendByUser(formData.originId, payload);
       if (res) {
         alert("Gửi yêu cầu điều chỉnh thành công! Vui lòng chờ phê duyệt.");
-        navigate("/result"); // Chuyển hướng sau khi thành công
+        navigate("/result"); 
       }
     } catch (error) {
       console.error("Lỗi User submit:", error);
@@ -126,7 +123,6 @@ const IssueAmend = () => {
     }
   };
 
-  // Logic dành cho Admin (Ghi trực tiếp lên Blockchain)
   const handleAdminSubmit = async (formData) => {
     const payload = {
       originId: formData.originId,

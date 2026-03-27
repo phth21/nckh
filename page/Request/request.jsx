@@ -10,7 +10,7 @@ const Request = () => {
   const initialState = {
     name: "", 
     score: "", 
-    type: "Chứng chỉ ngoại ngữ", // Giá trị mặc định phải khớp với options
+    type: "Chứng chỉ ngoại ngữ", 
     fromDate: "", 
     toDate: "", 
     evidenceFile: null, 
@@ -59,7 +59,6 @@ const Request = () => {
     }
   ];
 
-  // Hàm chuyển đổi string sang số theo yêu cầu API
   const getCertificateTypeEnum = (typeName) => {
     const map = {
       "Chứng chỉ ngoại ngữ": 0,
@@ -83,19 +82,17 @@ ToDate: formData.toDate ? new Date(formData.toDate).getTime() : null,
         Score: String(formData.score) 
       };
 
-      // --- SỬA CHỖ NÀY ---
-      // Thay vì lấy từ formData (đang bị useExcel làm thành string)
-      // Ta lấy trực tiếp từ input ngoài DOM
+     
       const fileInput = document.querySelector('input[name="evidenceFile"]');
       const file = fileInput?.files[0]; 
-      // ------------------
+      
 
       if (!file) {
         alert("Vui lòng tải lên tệp minh chứng!");
         return;
       }
 
-      console.log("Kiểm tra file thực sự:", file instanceof File); // Dòng này giờ sẽ ra TRUE
+      console.log("Kiểm tra file thực sự:", file instanceof File); 
 
       const res = await certi.issue(queryParams, file);
       
@@ -128,7 +125,6 @@ ToDate: formData.toDate ? new Date(formData.toDate).getTime() : null,
         showExcelButton={false}
         isAdmin={isAdmin} 
       
-      // Truyền các hàm callback tương ứng
         onAdminSubmit={null}
         onUserSubmit={handleDiplomaSubmit}
         isSubmitting={isSubmitting}

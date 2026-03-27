@@ -40,7 +40,6 @@ const Submitted = () => {
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
 
-  // Modal State
   const [showModal, setShowModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [detailData, setDetailData] = useState(null);
@@ -87,7 +86,6 @@ const Submitted = () => {
     loadSRequest(page, size);
   }, [id, loadSRequest, size, page]);
 
-  // Mở modal và lấy chi tiết từ API
   const handleViewDetails = async (row) => {
     setSelectedRequest(row);
     setShowModal(true);
@@ -193,7 +191,6 @@ const Submitted = () => {
         </div>
       </div>
 
-      {/* MODAL CHI TIẾT */}
       {showModal && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all">
           <div className="bg-white rounded-[32px] shadow-2xl w-[95%] max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-300">

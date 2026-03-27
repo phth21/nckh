@@ -9,15 +9,12 @@ export const useExcel = (initialState, submitApiFn) => {
 useEffect(() => {
   if (initialState) {
     setFormData((prevFormData) => {
-      // So sánh dữ liệu cũ (prevFormData) với dữ liệu mới (initialState)
       const isDifferent = JSON.stringify(prevFormData) !== JSON.stringify(initialState);
       
-      // Nếu khác thì mới cập nhật, giống thì trả về cái cũ để React không render lại
       return isDifferent ? initialState : prevFormData;
     });
   }
-}, [initialState]); // Chỉ phụ thuộc vào initialState, không bị báo lỗi thiếu formData nữa
-
+}, [initialState]);
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -30,7 +27,6 @@ useEffect(() => {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // Đảm bảo submitApiFn tồn tại trước khi gọi
       if (typeof submitApiFn === 'function') {
         const result = await submitApiFn(formData);
         return { success: true, result };

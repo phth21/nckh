@@ -13,10 +13,12 @@ import {
   FileEdit,
   GitPullRequest
 } from "lucide-react";
+import { useLogout } from '@privy-io/react-auth';
 
 const Sidebar = () => {
   
   const navigate = useNavigate();
+  const { logout } = useLogout();
   const token = localStorage.getItem("accessToken");
   const id = localStorage.getItem("id");
   if (!token) return null;
@@ -31,14 +33,15 @@ const Sidebar = () => {
 
     role = Array.isArray(rawRole) ? rawRole[0] : rawRole;
     const id  = decoded.sub;
-    console.log(id);
-    console.log(role);
+    // console.log(id);
+    // console.log(role);
   } catch {
     localStorage.clear();
     return null;
   }
 
  const handleLogout = () => {
+  logout();
   localStorage.clear();
   navigate("/login", { replace: true });
 };
@@ -91,8 +94,7 @@ const Sidebar = () => {
 
   const menuItems = role === "Admin" 
     ? adminMenuItems 
-    : studentMenuItems(id); // Truyền userId vào đây để lấy mảng
-
+    : studentMenuItems(id); 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-100 flex flex-col z-40 shadow-sm">
       

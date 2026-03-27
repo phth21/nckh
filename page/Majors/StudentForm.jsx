@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { User, Globe, ShieldCheck } from "lucide-react";
 import IssueTemplate from "../../components/issueTemplate"; 
 import * as facultyService from "../../services/facultyServices";
+import * as auth from "../../services/authServices";
 
 const StudentForm = () => {
   const [faculties, setFaculties] = useState([]);
@@ -20,15 +21,17 @@ const StudentForm = () => {
   }, []);
 
   const studentInitialState = {
-    FirstName: "",
-    LastName: "",
-    CitizenId: "",
-    BirthDate: "",
-    BirthPlace: "",
-    Gender: "",
-    Ethnicity: "",
-    Nationality: "Việt Nam",
-    MajorId: "", // Thêm MajorId để lấy từ list Faculty
+    firstName: "",
+    lastName: "",
+    citizenId: "",
+    email: "",
+    
+    birthDate: "",
+    birthPlace: "",
+    gender: "",
+    ethnicity: "",
+    nationality: "Việt Nam",
+    majorId: "", 
   };
 
   const studentFields = [
@@ -36,10 +39,11 @@ const StudentForm = () => {
       groupTitle: "Thông tin định danh",
       icon: <User size={16} />,
       items: [
-        { name: "FirstName", label: "Họ và chữ lót", placeholder: "Ví dụ: Nguyễn Văn", required: true },
-        { name: "LastName", label: "Tên", placeholder: "Ví dụ: Anh", required: true },
-        { name: "CitizenId", label: "Số CCCD (10 số)", placeholder: "0123456789", required: true },
-        { name: "BirthDate", label: "Ngày sinh", type: "date", required: true },
+        { name: "firstName", label: "Họ và chữ lót", placeholder: "Ví dụ: Nguyễn Văn", required: true },
+        { name: "lastName", label: "Tên", placeholder: "Ví dụ: Anh", required: true },
+        { name: "citizenId", label: "Số CCCD (10 số)", placeholder: "0123456789", required: true },
+        { name: "birthDate", label: "Ngày sinh", type: "date", required: true },
+         { name: "email", label: "Địa chỉ mail", placeholder: "Ví dụ: @st.vimaru.edu.vn", fullWidth: true },
       ],
     },
     {
@@ -47,21 +51,21 @@ const StudentForm = () => {
       icon: <Globe size={16} />,
       items: [
         { 
-          name: "MajorId", 
+          name: "majorId", 
           label: "Ngành học", 
           type: "select", 
           placeholder: "-- Chọn ngành học --",
-          options: faculties.map(f => f.name), // Lấy tên hiển thị
+          options: faculties.map(f => f.name), 
         },
-        { name: "BirthPlace", label: "Nơi sinh", placeholder: "Tỉnh/Thành phố..." },
+        { name: "birthPlace", label: "Nơi sinh", placeholder: "Tỉnh/Thành phố..." },
         { 
-          name: "Gender", 
+          name: "gender", 
           label: "Giới tính", 
           type: "select", 
           options: ["Nam", "Nữ", "Khác", "Nonce"] 
         },
-        { name: "Ethnicity", label: "Dân tộc", placeholder: "Ví dụ: Kinh" },
-        { name: "Nationality", label: "Quốc tịch", placeholder: "Ví dụ: Việt Nam" },
+        { name: "ethnicity", label: "Dân tộc", placeholder: "Ví dụ: Kinh" },
+        { name: "nationality", label: "Quốc tịch", placeholder: "Ví dụ: Việt Nam", fullWidth: true },
       ],
     },
   ];
@@ -70,24 +74,28 @@ const StudentForm = () => {
     try {
       console.log("Dữ liệu chuẩn DTO gửi lên Backend:", formData);
       
-      // Thực hiện gọi API chèn Student tại đây
-      // await studentService.insert(formData);
+      await auth.addStudent(formData);
       
       alert("Thành công: Đã thêm thông tin sinh viên vào hệ thống.");
     } catch (error) {
-      alert("Lỗi: Không thể lưu dữ liệu sinh viên.");
+      alert("Lỗi: Không thể lưu dữ liệu sinh viên." + error);
     }
   };
 
   return (
     <IssueTemplate
+      
+
+
       title="Hồ sơ Sinh viên"
       subTitle="Đăng ký mới thông tin sinh viên vào sổ cái dữ liệu"
       initialState={studentInitialState}
       fields={studentFields}
-    //   processType="student" // Khớp với key trong templateConfig của HandleExcel
       type="5"
-      onSubmitApi={handleCreateStudent}
+      showExcelButton = {true}
+      isAdmin = {true}
+      onAdminSubmit = {handleCreateStudent}
+      onUserSubmit = {null}
     />
   );
 };

@@ -39,3 +39,10 @@ export const getById = async (id) =>{
 
 }
 
+
+
+
+export const verify = async (data) =>{
+    const res = await api.post (   `Diploma/verify`, data);
+    return res;
+}

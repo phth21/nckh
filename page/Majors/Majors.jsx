@@ -13,7 +13,6 @@ const Majors = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
 
-  // --- 1. STATE CHO MODAL ---
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({ name: "", searchCode: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +46,6 @@ const Majors = () => {
     loadFaculty(1, size, search);
   };
 
-  // --- 2. HÀM XỬ LÝ SUBMIT ---
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -56,9 +54,9 @@ const Majors = () => {
       const res =  await addFaculty(formData.name, formData.searchCode); 
       console.log(res);
       alert(`Đã thêm thành công: ${formData.name}`);
-      setIsModalOpen(false); // Đóng modal
-      setFormData({ name: "", searchCode: "" }); // Reset form
-      loadFaculty(1, size); // Refresh lại bảng
+      setIsModalOpen(false); 
+      setFormData({ name: "", searchCode: "" }); 
+      loadFaculty(1, size); 
     } catch (error) {
       alert("Có lỗi xảy ra khi thêm ngành! ", error);
     } finally {
@@ -105,7 +103,6 @@ const Majors = () => {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
       
-      {/* HEADER */}
       <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-white">
         <h3 className="text-lg font-bold text-blue-900 uppercase tracking-tight">
           Thông tin về các khoa / ngành
@@ -125,7 +122,7 @@ const Majors = () => {
           </div>
 
           <button 
-            onClick={() => setIsModalOpen(true)} // Mở Modal
+            onClick={() => setIsModalOpen(true)} 
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-4 rounded-xl transition-all shadow-md active:scale-95"
           >
             <Plus size={16} />

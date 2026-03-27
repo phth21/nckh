@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ethers } from "ethers";
 import IssueTemplate from "../../components/issueTemplate";
 import * as utils from "../../components/utils/utils";
+import {verify} from "../../services/diplomaServices";
 
 const IssueDiploma = () => {
   const [account, setAccount] = useState(null);
@@ -20,7 +21,8 @@ const IssueDiploma = () => {
     graduationRank: "Khá",     
     // serialNumber: "",       
     recipientSignatureName: "", 
-    notes: "",              
+    notes: "",       
+    mai:""       
     // id: "0",
     // documentHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
     // arweaveId: "",
@@ -37,6 +39,7 @@ const IssueDiploma = () => {
       items: [
         { name: "holderName", label: "Họ và tên *", placeholder: "Nguyễn Văn A" },
         { name: "citizenId", label: "Số CCCD/Passport *", placeholder: "031..." },
+        { name: "mail", label: "Mail*", placeholder: "@gmail.com" },
         { name: "birthDate", label: "Ngày sinh *", type: "date" },
         { name: "birthPlace", label: "Nơi sinh", placeholder: "Hải Phòng" },
         { name: "gender", label: "Giới tính", type: "select", options: ["Nam", "Nữ", "Khác"] },
@@ -78,6 +81,14 @@ const IssueDiploma = () => {
   
   const handleDiplomaSubmit = async (formData) => {
   try {
+    const check = await verify([formData]);
+    console.log(check);
+    if (!check){
+      alert("Hãy nhập chính xác thông tin");
+      return;
+    }
+
+
     let currentAcc = account;
 
     alert("ky");
@@ -145,16 +156,15 @@ const IssueDiploma = () => {
        
 
 
-  title="Quằng"
+        title="Quản lý Sổ gốc & Cấp văn bằng"
         subTitle="Dữ liệu sẽ được ký xác thực bởi ví MetaMask của bạn"
         initialState={initialState}
         fields={fieldsConfig}
-  // Loại bỏ onSubmitApi ở đây
-  type="0"
-  showExcelButton = {true}
-  isAdmin = {true}
-  onAdminSubmit = {handleDiplomaSubmit}
-  onUserSubmit = {null}
+        type="0"
+        showExcelButton = {true}
+        isAdmin = {true}
+        onAdminSubmit = {handleDiplomaSubmit}
+        onUserSubmit = {null}
    
       />
     </div>
