@@ -28,8 +28,9 @@ const SendNoti = () => {
     try {
       setLoading(true);
       const res = await noti.getAll(page, size, debouncedKeyword);
+      console.log(res);
       const content = res?.data?.items || res?.data || [];
-      const total = res?.data?.totalPages || 1;
+      const total = res?.data?.pageTotal || 1;
       setData(Array.isArray(content) ? content : []);
       setTotalPages(total);
     } catch (err) {

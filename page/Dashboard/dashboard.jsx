@@ -254,13 +254,11 @@ const Dashboard = () => {
           <button
             type="button"
             onClick={() => {
-              navigate("/process", {
-                state: { excelType: type }
-              });
+             
             }}
             className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:border-blue-300 transition-all shadow-sm"
           >
-            <FileUp size={18} className="text-blue-600" />
+            <FileSearch size={18} className="text-blue-600" />
               Phê duyệt hồ sơ
           </button>
         )}

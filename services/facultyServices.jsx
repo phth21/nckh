@@ -18,8 +18,9 @@ export const getFaculty = async(page, size, search=null) =>{
 }
 
 
-export const getFacultyId = async(id,page, size) =>{
-    const res = await api.get(`Faculty/${id}?page=${page}&&size=${size}`);
+export const getFacultyId = async(id,page, size, filter, search) =>{
+ 
+    const res = await api.get(`Faculty/id?page=${page}&size=${size}&facultyId=${id}&filter=${filter}&search=${search}`);
     return res;
 }
 

@@ -145,7 +145,7 @@ const Majors = () => {
           totalPages={totalPages}
           pageSize={size}
           onPageChange={(p) => loadFaculty(p, size, search)}
-          onRowClickPath={(row) => `/faculty?id=${row.id}`}
+          onRowClickPath={(row) => `/faculty?id=${row.id}&&name=${row.name}`}
         />
       </div>
 

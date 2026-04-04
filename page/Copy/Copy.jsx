@@ -38,6 +38,7 @@ const IssueCopy = () => {
 
       try {
         const response = await diplomaService.getById(id);
+        console.log(response);
         const data = response?.data || response; 
 
         if (data && data.DiplomaId) {

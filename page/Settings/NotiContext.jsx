@@ -2,20 +2,26 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import * as signalR from "@microsoft/signalr";
 import toast from "react-hot-toast";
 import * as notiApi from "../../services/hubServices";
+import { useRef } from "react";
+
+
 
 const NotificationContext = createContext();
 
 export const NotificationProvider = ({ children, token }) => {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
-
+    const connectionRef = useRef(null);
     const [selectedNoti, setSelectedNoti] = useState(null);
 
     const loadInitialData = async () => {
         if (!token) return;
         try {
+            // alert("load");
             const res = await notiApi.getNoti();
+            console.log(res.data);
             const items = res?.data?.items || res?.data || [];
+            console.log(items);
             setNotifications(items);
             setUnreadCount(items.filter(n => !n.isRead).length);
         } catch (err) {
@@ -36,17 +42,17 @@ export const NotificationProvider = ({ children, token }) => {
         if (!token) return;
 
         loadInitialData();
-
+        if (connectionRef.current) return;
         const connection = new signalR.HubConnectionBuilder()
             .withUrl("http://localhost:5056/chat", {
                 accessTokenFactory: () => token,
             })
             .withAutomaticReconnect()
             .build();
-
+        connectionRef.current = connection;    
         connection.on("Receive", (notiItem) => {
             console.log("🔥 nhận realtime:", notiItem);
-
+            // alert("nhan trong toast tu user");
             setNotifications(prev => [
                 { ...notiItem, isRead: false },
                 ...prev
@@ -77,7 +83,9 @@ export const NotificationProvider = ({ children, token }) => {
         );
 
         return () => {
+            connection.off("Receive"); 
             connection?.stop();
+            connectionRef.current = null;
         };
     }, [token]);
 
@@ -139,6 +147,8 @@ export const NotificationProvider = ({ children, token }) => {
 
 export const useNotification = () => {
     const context = useContext(NotificationContext);
+    console.log("------");
+    console.log(context);
     if (!context) {
         throw new Error("useNotification must be used within NotificationProvider");
     }

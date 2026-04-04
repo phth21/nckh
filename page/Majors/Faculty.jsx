@@ -1,27 +1,27 @@
+/* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import DynamicTable from "../../components/dynamicTable";
-import { getAll } from "../../services/authServices";
-import { ArrowUpDown, Filter, Search, Plus, FileSpreadsheet, UserPlus, ChevronDown } from "lucide-react";
+import { getFacultyId } from "../../services/facultyServices";
+import { ArrowUpDown, Filter, Search, Plus } from "lucide-react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
 const Faculty = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const id = searchParams.get("id");
+  const facultyId = searchParams.get("id");
+  const facultyName = searchParams.get("name");
 
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [size] = useState(5);
   const [totalPages, setTotalPages] = useState(1);
   const [data, setData] = useState([]);
-  
-  const [showAddOptions, setShowAddOptions] = useState(false);
-  const [selectedYear, setSelectedYear] = useState("all");
+
+  const [selectedYear, setSelectedYear] = useState(0);
+  const [searchText, setSearchText] = useState("none");
+
   const dropdownRef = useRef(null);
 
-  const handlePageChange = () => {
-    
-  }
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -39,99 +39,87 @@ const Faculty = () => {
     return `${day}/${month}/${year}`;
   };
 
-  const getDtoList = (dataString) => {
-    try {
-      const parsed = JSON.parse(dataString);
-      return parsed.dto || [];
-    } catch (e) {
-      return [];
-    }
-  };
-
   const getDocType = (tableValue) => {
     switch (tableValue) {
-      case 0: return { label: "Diploma", color: "bg-blue-100 text-blue-700 border-blue-200" };
-      case 1: return { label: "Amend", color: "bg-orange-100 text-orange-700 border-orange-200" };
-      case 2: return { label: "Revoke", color: "bg-red-100 text-red-700 border-red-200" };
-      default: return { label: "Unknown", color: "bg-slate-100 text-slate-700 border-slate-200" };
+      case 0:
+        return { label: "Diploma", color: "bg-blue-100 text-blue-700 border-blue-200" };
+      case 1:
+        return { label: "Amend", color: "bg-orange-100 text-orange-700 border-orange-200" };
+      case 2:
+        return { label: "Revoke", color: "bg-red-100 text-red-700 border-red-200" };
+      default:
+        return { label: "Unknown", color: "bg-slate-100 text-slate-700 border-slate-200" };
     }
   };
 
-  const loadStudent = useCallback(async (facultyId, pageIndex, pageSize) => {
+  const loadStudent = useCallback(async (facultyId, pageIndex, pageSize, yearFilter, search) => {
     if (!facultyId) return;
     setLoading(true);
     try {
-      const res = await getAll(pageIndex, pageSize);
-      console.log(res.data.items);
+      const res = await getFacultyId(facultyId, pageIndex, pageSize, yearFilter, search);
       const apiRes = res.data;
       if (apiRes?.items) {
-        
         setData(apiRes.items);
+        console.log(apiRes.items);
         setTotalPages(apiRes.pageTotal || 1);
         setPage(apiRes.pageNumber || pageIndex);
       }
     } catch (err) {
-      console.error("Lỗi load data:", err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [selectedYear]);
+  }, []);
 
   useEffect(() => {
-    loadStudent(id, 1, size);
-  }, [id, loadStudent, size]);
+    loadStudent(facultyId, page, size, selectedYear, searchText);
+  }, [facultyId, page, size, selectedYear, searchText, loadStudent]);
+
+  const handlePageChange = (p) => {
+    setPage(p);
+  };
 
   const columns = [
     {
       header: "Số hiệu văn bằng",
-      render: (row) => {
-        const dtoList = getDtoList(row.data);
-        return dtoList.map((item, idx) => <div key={idx} className="text-xs font-mono">{item.SerialNumber}</div>);
-      },
+      render: (row) => (
+        <div className="text-xs font-mono">
+          {row.id || "N/A"}
+        </div>
+      ),
     },
     {
       header: "Họ tên",
-      render: (row) => {
-        const dtoList = getDtoList(row.data);
-        return (
-          <div className="flex flex-col gap-1">
-            {dtoList.map((item, idx) => (
-              <span key={idx} className="font-semibold text-slate-800 uppercase text-[13px]">{item.HolderName}</span>
-            ))}
-          </div>
-        );
-      },
+      render: (row) => (
+        <span className="font-semibold text-slate-800 uppercase text-[13px]">
+          {row.holderName || "N/A"}
+        </span>
+      ),
     },
     {
       header: "Năm tốt nghiệp",
-      render: (row) => {
-        const dtoList = getDtoList(row.data);
-        return dtoList.map((item, idx) => <div key={idx} className="text-xs font-bold text-slate-500">{item.GraduationYear}</div>);
-      },
+      render: (row) => (
+        <div className="text-xs font-bold text-slate-500">
+          {row.graduationYear || "N/A"}
+        </div>
+      ),
     },
     {
       header: "Xếp loại",
-      render: (row) => {
-        const dtoList = getDtoList(row.data);
-        return dtoList.map((item, idx) => (
-          <div key={idx} className="text-xs font-medium">{item.GraduationRank}</div>
-        ));
-      },
+      render: (row) => (
+        <div className="text-xs font-medium">
+          {row.graduationRank || "N/A"}
+        </div>
+      ),
     },
+   
     {
-      header: "Loại hồ sơ",
-      render: (row) => {
-        const type = getDocType(row.table);
-        return (
-          <span className={`px-2 py-1 rounded-md text-[10px] font-bold border ${type.color}`}>
-            {type.label}
-          </span>
-        );
-      },
-    },
-    {
-      header: "Ngày cấp",
-      render: (row) => <span className="text-xs text-slate-500 font-medium">{formatDate(row.timestamp)}</span>,
+      header: "Sinh nhật",
+      render: (row) => (
+        <span className="text-xs text-slate-500 font-medium">
+          {formatDate(row.birthDate)}
+        </span>
+      ),
     },
   ];
 
@@ -146,12 +134,12 @@ const Faculty = () => {
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
             <Filter size={14} className="text-slate-400" />
-            <select 
+            <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
               className="bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer"
             >
-              <option value="all">Tất cả khóa</option>
+              <option value="0">Tất cả khóa</option>
               <option value="2024">Khóa 2024</option>
               <option value="2023">Khóa 2023</option>
               <option value="2022">Khóa 2022</option>
@@ -163,21 +151,19 @@ const Faculty = () => {
             <input
               type="text"
               placeholder="Tìm tên, số hiệu..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
               className="w-full md:w-48 bg-slate-50 border border-slate-200 text-xs rounded-xl py-2 pl-10 pr-4 outline-none focus:bg-white focus:border-blue-400 transition-all"
             />
           </div>
 
-          <div className="relative" ref={dropdownRef}>
-            <button 
-              onClick={() => navigate(`/studentform?facultyId=${id}`)}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-100 active:scale-95"
-            >
-              <Plus size={16} />
-              Thêm sinh viên
-            </button>
-
-           
-          </div>
+          <button
+            onClick={() => navigate(`/studentform?facultyId=${facultyId}&&name=${facultyName}`)}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-100 active:scale-95"
+          >
+            <Plus size={16} />
+            Thêm sinh viên
+          </button>
         </div>
       </div>
 
@@ -194,7 +180,7 @@ const Faculty = () => {
           currentPage={page}
           totalPages={totalPages}
           onPageChange={handlePageChange}
-          onRowClickPath={(row) => `/infor?id=${row.id}`}
+          onRowClickPath={(row) => `/infor?id=${row.citizenId}`}
         />
       </div>
     </div>

@@ -212,7 +212,7 @@ function App() {
           <Route path="*" element={<div className="p-10 text-center text-red-500 font-bold">404 Not Found</div>} />
         </Routes>
       </NotificationProvider>
-       <Toaster position="bottom-right" />
+      <Toaster position="bottom-right" />
     </Router>
   );
 }

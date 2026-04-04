@@ -2,7 +2,6 @@
 import { ethers } from "ethers";
 import axios from 'axios';
 import React from "react";
-import abi from "../abi.json";
 export const SAFE_ABI = [
   "function nonce() view returns (uint256)",
   "function domainSeparator() view returns (bytes32)", 
@@ -191,22 +190,10 @@ const { data: bulk } = await axios.post(apiUrl, [
           import.meta.env.VITE_CONTRACT_ADDRESS, 0n, calldata, 0, 0n, 0n, 0n,
           ethers.ZeroAddress, ethers.ZeroAddress, combinedSigs
         );
-    const iface = new ethers.Interface(abi);    
+   
     const receipt = await execTx.wait();
        if (receipt.status === 1) {
 
-        const diplomaIssuedTopic = iface.getEvent("DiplomaIssued").topicHash;
-
-        const log = receipt.logs.find(l => l.topics[0] === diplomaIssuedTopic);
-
-        if (log) {
-          const parsed = iface.parseLog(log);
-          console.log(parsed);
-          const diplomaId = parsed.args.diplomaId;
-
-          console.log("Diploma ID:", diplomaId.toString());
-}
-           
           alert ("ky thanh cong");
             // await axios.post(`${import.meta.env.VITE_BASE_URL}Contract/database?`,diplomaId);
             
